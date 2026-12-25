@@ -1,11 +1,15 @@
-name: Deploy
+# Builds the site and publishes it to GitHub Pages: on every push to main, by hand
+# from the Actions tab, and nightly when refresh.yml calls it.
+#
+# Keep schedules out of this file. GitHub switches off a workflow that has a schedule
+# after 60 days without a commit, and that stops its push trigger too.
+name: Publish
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '0 3 * * *'
+  workflow_call:
 
 permissions:
   contents: read
@@ -26,6 +30,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Encoded images carry over between builds; only new or changed ones are encoded again.
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.astro
+          key: images-${{ hashFiles('src/assets/**', 'astro.config.mjs', 'package-lock.json') }}
+          restore-keys: images-
       - run: npm run build
         env:
           PUBLIC_SITE_URL: https://deneal2005.github.io
