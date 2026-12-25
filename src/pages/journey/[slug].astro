@@ -1,9 +1,12 @@
 ---
+/** One entry of the campaign log that has something to read. */
 import { Image } from 'astro:assets';
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Arrow from '../../components/ui/Arrow.astro';
-import { formatDate, getJourney, getWorks, hasPage } from '../../lib/content';
+import { sectionById } from '../../data/sections';
+import { site } from '../../data/site';
+import { formatDate, getJourney, getWorks, hasPage, journeyHref } from '../../lib/content';
 
 /** Only entries with a body get their own page; the rest live on the timeline. */
 export async function getStaticPaths() {
@@ -22,67 +25,74 @@ interface Props {
 
 const { entry, newer, older } = Astro.props;
 const { data } = entry;
+const section = sectionById('campaigns');
 const { Content } = await render(entry);
 const project = data.project ? (await getWorks()).find((w) => w.id === data.project?.id) : undefined;
 const date = data.date.toISOString().slice(0, 10);
-const neighbour = (e?: CollectionEntry<'journey'>) => e && { href: hasPage(e) ? `/journey/${e.id}/` : `/journey/#${e.id}`, title: e.data.title };
-const prev = neighbour(older);
-const next = neighbour(newer);
+
+const ld = {
+  '@type': 'BlogPosting',
+  headline: data.title,
+  description: data.summary,
+  datePublished: date,
+  author: { '@type': 'Person', name: site.name, ...(Astro.site ? { url: Astro.site.href } : {}) },
+};
 ---
 
-<BaseLayout title={data.title} description={data.summary}>
-  <article class="je wrap" data-sector data-sector-no="05" data-sector-ja="戦歴" data-sector-title="The Campaigns" aria-labelledby="je-title">
-    <div class="je__trail">
-      <a class="je__back meta" href="/journey/"><Arrow dir="left" /> Campaign log</a>
-      <p class="meta"><time datetime={date}>{formatDate(data.date)}</time></p>
-    </div>
+<BaseLayout
+  title={data.title}
+  description={data.summary}
+  image={{ src: '/og/log.jpg', alt: 'The word Log under a titan looking over a colossal wall at night.' }}
+  published={date}
+  ld={[ld]}
+>
+  <article class="je wrap" data-sector data-sector-ja={section.ja} data-sector-title="Campaign log" aria-labelledby="je-title">
+    <a class="je__back" href="/journey/"><Arrow dir="left" /> Campaign log</a>
 
-    <header class="je__head">
-      <p class="je__labels">
-        <span class="je__category">{data.category}</span>
-        {data.status && <span class="meta">{data.status}</span>}
-      </p>
+    <header>
       <h1 id="je-title" class="je__title display">{data.title}</h1>
-      <p class="je__summary lede">{data.summary}</p>
+      <p class="je__summary">{data.summary}</p>
     </header>
 
     <div class="je__body">
-      <aside class="je__aside">
-        <dl class="je__meta">
-          <div><dt class="meta">Date</dt><dd><time datetime={date}>{formatDate(data.date)}</time></dd></div>
-          {data.stack.length > 0 && <div><dt class="meta">Stack</dt><dd>{data.stack.join(', ')}</dd></div>}
-          {project && (
-            <div>
-              <dt class="meta">Project</dt>
-              <dd><a class="je__ref" href={`/work/${project.id}/`}>{project.data.title}</a></dd>
-            </div>
-          )}
-          {data.links.github && (
-            <div>
-              <dt class="meta">Code</dt>
-              <dd>
-                <a class="je__ref" href={data.links.github} target="_blank" rel="noopener">GitHub <span class="vh">(opens in a new tab)</span></a>
-              </dd>
-            </div>
-          )}
-          {data.links.external && (
-            <div>
-              <dt class="meta">Link</dt>
-              <dd>
-                <a class="je__ref" href={data.links.external} target="_blank" rel="noopener">{new URL(data.links.external).hostname} <span class="vh">(opens in a new tab)</span></a>
-              </dd>
-            </div>
-          )}
-          {data.learned && <div><dt class="meta">Learned</dt><dd>{data.learned}</dd></div>}
-          {data.next && <div><dt class="meta">Next</dt><dd>{data.next}</dd></div>}
-        </dl>
-      </aside>
+      <dl class="je__facts">
+        <div>
+          <dt>{data.category}</dt>
+          <dd><time datetime={date}>{formatDate(data.date)}</time></dd>
+        </div>
+        {data.status && <div><dt>Status</dt><dd>{data.status}</dd></div>}
+        {data.stack.length > 0 && <div><dt>Built with</dt><dd>{data.stack.join(', ')}</dd></div>}
+        {project && (
+          <div>
+            <dt>Project</dt>
+            <dd><a href={`/work/${project.id}/`}>{project.data.title}</a></dd>
+          </div>
+        )}
+        {data.links.github && (
+          <div>
+            <dt>Code</dt>
+            <dd>
+              <a href={data.links.github} target="_blank" rel="noopener">GitHub <span class="vh">(opens in a new tab)</span></a>
+            </dd>
+          </div>
+        )}
+        {data.links.external && (
+          <div>
+            <dt>Link</dt>
+            <dd>
+              <a href={data.links.external} target="_blank" rel="noopener">
+                {new URL(data.links.external).hostname} <span class="vh">(opens in a new tab)</span>
+              </a>
+            </dd>
+          </div>
+        )}
+        {data.learned && <div><dt>Learned</dt><dd>{data.learned}</dd></div>}
+        {data.next && <div><dt>Next</dt><dd>{data.next}</dd></div>}
+      </dl>
 
-      <div class="je__main">
+      <div>
         {data.image && (
-          <figure class="je__figure">
-            <Image src={data.image} alt={data.imageAlt ?? ''} widths={[640, 1280]} sizes="(min-width: 64rem) 50vw, 100vw" />
-          </figure>
+          <Image class="je__image" src={data.image} alt={data.imageAlt ?? ''} widths={[640, 1280]} sizes="(min-width: 64rem) 60vw, 100vw" />
         )}
         <div class="longform">
           <Content />
@@ -91,16 +101,16 @@ const next = neighbour(newer);
     </div>
 
     <nav class="je__pager" aria-label="More entries">
-      {prev ? (
-        <a class="je__page" href={prev.href}>
-          <span class="meta"><Arrow dir="left" /> Earlier</span>
-          <span class="je__page-title">{prev.title}</span>
+      {older && (
+        <a href={journeyHref(older)}>
+          <span class="je__dir"><Arrow dir="left" /> Earlier</span>
+          <strong>{older.data.title}</strong>
         </a>
-      ) : <span />}
-      {next && (
-        <a class="je__page je__page--next" href={next.href}>
-          <span class="meta">Later <Arrow /></span>
-          <span class="je__page-title">{next.title}</span>
+      )}
+      {newer && (
+        <a class="je__newer" href={journeyHref(newer)}>
+          <span class="je__dir">Later <Arrow /></span>
+          <strong>{newer.data.title}</strong>
         </a>
       )}
     </nav>
@@ -110,154 +120,131 @@ const next = neighbour(newer);
 <style>
   .je {
     padding-top: calc(var(--masthead-h) + var(--space-6));
-    padding-bottom: var(--space-section);
-  }
-
-  .je__trail {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding-bottom: var(--space-4);
-    border-bottom: var(--panel-border) solid var(--color-rule-strong);
+    padding-bottom: var(--space-9);
   }
 
   .je__back {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     min-height: 2.75rem;
-    margin-block: -0.75rem;
-    color: var(--color-text);
-  }
-
-  .je__head {
-    max-width: 52rem;
-    margin-top: var(--space-8);
-  }
-
-  .je__labels {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .je__category {
-    padding: 0.1rem 0.45rem;
-    border: 1px solid var(--color-rule-strong);
-    font-family: var(--type-mono);
-    font-size: 0.6875rem;
-    letter-spacing: var(--tracking-meta);
-    text-transform: uppercase;
+    font-size: var(--text-s);
+    font-weight: 600;
+    transition: color var(--dur-1) linear;
   }
 
   .je__title {
-    margin-top: var(--space-4);
-    font-size: clamp(3rem, 1.6rem + 5vw, 7rem);
-    font-weight: 800;
+    max-width: 14em;
+    margin-top: var(--space-5);
+    font-size: var(--text-xl);
+    line-height: 0.92;
   }
 
   .je__summary {
+    max-width: 38rem;
     margin-top: var(--space-5);
-    font-style: normal;
+    font-size: var(--text-m);
+    line-height: 1.45;
+    color: var(--color-text-muted);
   }
 
   .je__body {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    column-gap: clamp(2.5rem, 6vw, 7rem);
     row-gap: var(--space-7);
-    margin-top: var(--space-9);
     align-items: start;
+    margin-top: clamp(4rem, 3rem + 4vw, 7rem);
   }
 
-  .je__aside {
-    grid-column: 1 / span 4;
+  .je__facts {
     position: sticky;
     top: calc(var(--masthead-h) + var(--space-5));
-  }
-
-  .je__meta {
     display: grid;
     gap: var(--space-3);
     font-size: var(--text-s);
+    line-height: 1.5;
   }
 
-  .je__meta div {
-    display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
-    gap: var(--space-3);
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--color-rule);
+  .je__facts dt {
+    color: var(--color-text-muted);
   }
 
-  .je__meta dd {
+  .je__facts dd {
     margin: 0;
   }
 
-  .je__ref {
+  .je__facts a {
     text-decoration: underline;
-    text-underline-offset: 0.18em;
+    text-decoration-color: var(--color-rule-strong);
+    text-underline-offset: 0.2em;
   }
 
-  .je__main {
-    grid-column: 6 / -1;
-  }
-
-  .je__figure {
-    margin-bottom: var(--space-7);
-  }
-
-  .je__figure :global(img) {
+  .je :global(.je__image) {
     width: 100%;
-    height: auto;
-    border: var(--panel-border) solid var(--color-rule-strong);
+    margin-bottom: var(--space-7);
   }
 
   .je__pager {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--gutter);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
     margin-top: var(--space-section);
-    padding-top: var(--space-5);
-    border-top: var(--panel-border) solid var(--color-rule-strong);
   }
 
-  .je__page {
+  .je__pager a {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
 
-  .je__page .meta {
+  .je__dir {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    font-size: var(--text-s);
+    color: var(--color-text-muted);
   }
 
-  .je__page--next {
+  .je__pager strong {
+    font-family: var(--type-display);
+    font-size: var(--text-l);
+    font-stretch: 75%;
+    font-weight: 700;
+    line-height: 1.1;
+    text-wrap: balance;
+    transition: color var(--dur-1) linear;
+  }
+
+  .je__newer {
+    grid-column: 2;
     justify-items: end;
     text-align: right;
   }
 
-  .je__page-title {
-    font-family: var(--type-display);
-    font-size: var(--text-m);
-    font-stretch: 85%;
-  }
-
   @media (hover: hover) {
-    .je__page:hover .je__page-title {
-      color: var(--color-accent-text);
+    .je__back:hover,
+    .je__facts a:hover,
+    .je__pager a:hover strong {
+      color: var(--red-light);
+    }
+
+    .je__back:hover :global(.arrow) {
+      transform: translateX(-0.2rem);
     }
   }
 
   @media (max-width: 63.99rem) {
-    .je__aside,
-    .je__main {
-      grid-column: 1 / -1;
+    .je__body {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .je__aside {
+    .je__facts {
       position: static;
+    }
+
+    .je__facts > div {
+      display: grid;
+      grid-template-columns: 6rem minmax(0, 1fr);
     }
   }
 </style>

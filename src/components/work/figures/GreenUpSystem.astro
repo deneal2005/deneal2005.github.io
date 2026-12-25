@@ -1,0 +1,65 @@
+---
+/** GreenUP, "How it's built": plain files in the browser, Supabase for everything behind them. */
+import Figure from './Figure.astro';
+---
+
+<Figure caption="What a visitor may read or change is decided inside the database, by its row-level security policies.">
+  <div class="fig__flow plain">
+    <div class="node plain__app"><strong>GreenUP in the browser</strong> HTML, CSS and ES modules. No framework, no build step.</div>
+    <div class="branch">
+      <div class="wire"><span>accounts</span></div>
+      <div class="node node--theirs"><strong>Supabase sign-in</strong></div>
+    </div>
+    <div class="branch">
+      <div class="wire wire--both"><span>reads and writes</span></div>
+      <div class="node node--theirs"><strong>Supabase database</strong> PostgreSQL with row-level security</div>
+    </div>
+    <div class="branch">
+      <div class="wire"><span>photos</span></div>
+      <div class="node node--theirs"><strong>Supabase storage</strong></div>
+    </div>
+    <div class="branch">
+      <div class="wire wire--back"><span>updates for the map</span></div>
+      <div class="node node--theirs"><strong>Supabase realtime</strong></div>
+    </div>
+    <div class="wire wire--back plain__sets"><span>sets up<span class="plain__what"> the database and the storage</span></span></div>
+    <div class="node plain__sql">
+      <strong>One SQL file</strong> Tables, security policies, the sign-up trigger and the photo buckets. Safe to run again after every change.
+    </div>
+  </div>
+</Figure>
+
+<style>
+  @container fig (min-width: 46rem) {
+    .plain {
+      grid-template-columns: minmax(0, 3fr) minmax(7.5rem, 1.8fr) minmax(0, 3.2fr) minmax(4.5rem, 1fr) minmax(0, 3fr);
+      grid-auto-rows: minmax(4.5rem, auto);
+      row-gap: var(--space-3);
+    }
+
+    .plain__app {
+      grid-area: 1 / 1 / span 4;
+    }
+
+    .plain .branch .wire {
+      grid-column: 2;
+    }
+
+    .plain .branch .node {
+      grid-column: 3;
+    }
+
+    .plain__sets {
+      grid-area: 2 / 4 / span 2;
+    }
+
+    .plain__what {
+      display: none;
+    }
+
+    .plain__sql {
+      grid-area: 2 / 5 / span 2;
+    }
+  }
+
+</style>

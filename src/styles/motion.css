@@ -6,19 +6,16 @@
 /* Fade + lift for small blocks */
 .js [data-reveal='fade'] {
   opacity: 0;
-  transform: translate3d(0, 1.25rem, 0);
-  filter: blur(6px);
+  transform: translate3d(0, 1.5rem, 0);
   transition:
     opacity var(--dur-3) var(--ease-out),
-    transform var(--dur-3) var(--ease-out),
-    filter var(--dur-3) var(--ease-out);
+    transform var(--dur-3) var(--ease-out);
   transition-delay: calc(var(--i, 0) * var(--stagger));
 }
 
 .js [data-reveal='fade'].is-in {
   opacity: 1;
   transform: none;
-  filter: none;
 }
 
 /* Lines of display type rise out of their own baseline */
@@ -143,7 +140,6 @@
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;
-    filter: none !important;
   }
 
   .js [data-reveal] .rise > span {

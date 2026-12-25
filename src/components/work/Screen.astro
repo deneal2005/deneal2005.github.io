@@ -1,0 +1,95 @@
+---
+/**
+ * A real screenshot of a project. Desktop captures are plain, square-cornered
+ * frames; phone captures get the shape of a phone. On the way into view the
+ * screen comes up from dark, as if someone switched it on.
+ */
+import { Picture } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  screen: CollectionEntry<'work'>['data']['screens'][number];
+  sizes: string;
+  /** Show the caption under the image. */
+  caption?: boolean;
+  eager?: boolean;
+  /** Lets the screenshot travel between pages. Unique on its page. */
+  transitionName?: string;
+  class?: string;
+}
+
+const { screen, sizes, caption = true, eager = false, transitionName, class: className } = Astro.props;
+const phone = screen.src.height > screen.src.width;
+---
+
+<figure class:list={['screen', { 'screen--phone': phone, 'screen--lit': eager }, className]}>
+  <div class="screen__glass" style={transitionName && `view-transition-name: ${transitionName}`}>
+    <Picture
+      src={screen.src}
+      alt={screen.alt}
+      formats={['avif']}
+      fallbackFormat="webp"
+      widths={phone ? [300, 480, 780] : [640, 960, 1440, 2160]}
+      sizes={sizes}
+      quality={64}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      decoding="async"
+    />
+  </div>
+  {caption && screen.caption && <figcaption class="screen__caption">{screen.caption}</figcaption>}
+</figure>
+
+<style>
+  .screen__glass {
+    position: relative;
+    overflow: hidden;
+    background: var(--stone);
+  }
+
+  .screen__glass img {
+    width: 100%;
+    height: auto;
+  }
+
+  /* Phones: a dark body around the glass */
+  .screen--phone .screen__glass {
+    border: clamp(5px, 0.5vw, 9px) solid #050505;
+    border-radius: clamp(1.4rem, 1rem + 1.4vw, 2.5rem);
+    outline: 1px solid var(--stone-2);
+    box-shadow: 0 2rem 4rem rgb(0 0 0 / 0.6);
+  }
+
+  .screen__caption {
+    margin-top: var(--space-3);
+    max-width: 34rem;
+    font-size: var(--text-s);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .screen:not(.screen--lit) .screen__glass::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--black);
+        opacity: 0;
+        animation: switch-on linear both;
+        animation-timeline: view();
+        animation-range: entry 10% cover 42%;
+        pointer-events: none;
+      }
+    }
+  }
+
+  @keyframes switch-on {
+    from {
+      opacity: 0.82;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+</style>

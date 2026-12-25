@@ -1,0 +1,310 @@
+---
+/**
+ * GreenUP, "The before photo can't be lost": the way of a photo from the phone to
+ * storage, as a small working model. Without scripts it is a plain diagram; with
+ * them you can take the photo, cut the connection and reload, and see what stays.
+ */
+import Figure from './Figure.astro';
+import Icon from '../../ui/Icon.astro';
+---
+
+<Figure caption="A small model of the queue with shortened waiting times, not the app itself. A closed page sends nothing, but the photo stays on the phone.">
+  <div class="queue" data-queue data-online data-upload="idle">
+    <div class="queue__controls" data-queue-controls hidden>
+      <button class="btn btn--ink" type="button" data-queue-take>Take the before photo</button>
+      <button class="btn queue__net" type="button" role="switch" aria-checked="true" data-queue-net>
+        <span class="queue__bars" aria-hidden="true"><Icon name="online" /><Icon name="offline" /></span>
+        <span data-queue-net-label>Connection on</span>
+      </button>
+      <button class="btn" type="button" data-queue-reload>Reload the page</button>
+    </div>
+    <p class="queue__status" aria-live="polite" data-queue-status hidden></p>
+
+    <div class="fig__flow queue__flow">
+      <div class="node queue__before">
+        <strong>Before photo</strong> Taken on the spot
+        <span class="queue__state" data-queue-before hidden></span>
+      </div>
+      <div class="wire queue__save"><span>at once</span></div>
+      <div class="node queue__phone">
+        <strong>IndexedDB</strong> The photo and the draft, on the phone
+        <span class="queue__state" data-queue-phone hidden></span>
+      </div>
+      <div class="wire queue__send"><span data-queue-wire>upload, with retries</span></div>
+      <div class="node node--theirs queue__cloud">
+        <strong>Supabase storage</strong> Where the photo has to arrive
+        <span class="queue__state" data-queue-cloud hidden></span>
+      </div>
+      <div class="wire queue__unlock"><span>stored, so the next slot opens</span></div>
+      <div class="node queue__after">
+        <strong>
+          After photo
+          <span class="queue__lock" aria-hidden="true"><Icon name="lock" /><Icon name="unlock" /></span>
+        </strong>
+        Opens once the before photo is stored
+        <span class="queue__state" data-queue-after hidden></span>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+<script>
+  /** Sending takes a moment; each failed try waits longer than the one before. */
+  const SEND = 1500;
+  const RETRY = [1200, 2400, 4800];
+
+  document.querySelectorAll<HTMLElement>('[data-queue]').forEach((root) => {
+    const part = (name: string) => root.querySelector<HTMLElement>(`[data-queue-${name}]`)!;
+    const take = part('take') as HTMLButtonElement;
+    const net = part('net');
+    const state = { taken: false, stored: false, online: true, upload: 'idle' as 'idle' | 'sending' | 'waiting' | 'done', tries: 0 };
+    const wire = part('wire').textContent;
+    let timer = 0;
+
+    const say = (text: string) => (part('status').textContent = text);
+    const render = () => {
+      root.dataset.upload = state.upload;
+      root.toggleAttribute('data-online', state.online);
+      root.toggleAttribute('data-taken', state.taken);
+      root.toggleAttribute('data-stored', state.stored);
+      net.setAttribute('aria-checked', String(state.online));
+      part('net-label').textContent = state.online ? 'Connection on' : 'Connection off';
+      take.textContent = state.taken ? 'Start over' : 'Take the before photo';
+      part('before').textContent = state.taken ? 'Taken' : 'Empty';
+      part('phone').textContent = state.taken ? 'Saved' : 'Empty';
+      part('cloud').textContent = state.stored ? 'Stored' : state.upload === 'sending' ? 'Receiving' : 'Empty';
+      part('after').textContent = state.stored ? 'Open' : 'Locked';
+      part('wire').textContent = state.upload === 'waiting' ? `try ${state.tries} failed, waiting longer` : state.upload === 'sending' ? 'sending' : wire;
+    };
+
+    const send = () => {
+      clearTimeout(timer);
+      if (!state.taken || state.stored) return;
+      if (!state.online) {
+        state.upload = 'waiting';
+        state.tries += 1;
+        timer = window.setTimeout(send, RETRY[Math.min(state.tries - 1, RETRY.length - 1)]);
+        return render();
+      }
+      state.upload = 'sending';
+      timer = window.setTimeout(() => {
+        Object.assign(state, { upload: 'done', stored: true, tries: 0 });
+        say('The photo is stored. Now the after slot opens.');
+        render();
+      }, SEND);
+      render();
+    };
+
+    take.addEventListener('click', () => {
+      clearTimeout(timer);
+      if (state.taken) {
+        Object.assign(state, { taken: false, stored: false, upload: 'idle', tries: 0 });
+        say('Take the before photo to start.');
+        return render();
+      }
+      state.taken = true;
+      say(state.online ? 'Saved on the phone first, then sent.' : 'Saved on the phone. The upload keeps trying until there is a connection.');
+      send();
+    });
+
+    net.addEventListener('click', () => {
+      state.online = !state.online;
+      if (state.taken && !state.stored) {
+        say(state.online ? 'The connection is back, so it tries again at once.' : 'The connection dropped. The photo is still on the phone, and the upload keeps trying.');
+        return send();
+      }
+      say(state.stored ? 'The photo is already stored. The connection no longer matters to it.' : 'Now take the photo.');
+      render();
+    });
+
+    part('reload').addEventListener('click', () => {
+      clearTimeout(timer);
+      root.animate?.([{ opacity: 0.15 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' });
+      if (state.stored) return say('Reloaded. The before photo is stored and the after slot is still open.');
+      if (!state.taken) return say('Reloaded. There was nothing to lose yet.');
+      say('Reloaded. The draft came back from IndexedDB, and the upload carries on.');
+      state.tries = 0;
+      send();
+    });
+
+    for (const el of root.querySelectorAll<HTMLElement>('[hidden]')) el.hidden = false;
+    say('Take the before photo to start.');
+    render();
+  });
+</script>
+
+<style>
+  .queue__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .queue__controls[hidden],
+  .queue__state[hidden] {
+    display: none;
+  }
+
+  .queue__net {
+    min-width: 11.5rem;
+  }
+
+  .queue__bars,
+  .queue__lock {
+    display: inline-grid;
+  }
+
+  .queue__bars :global(.icon),
+  .queue__lock :global(.icon) {
+    grid-area: 1 / 1;
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .queue__lock {
+    margin-left: 0.3rem;
+    vertical-align: -0.12em;
+  }
+
+  [data-online] .queue__bars :global(.icon--offline),
+  .queue:not([data-online]) .queue__bars :global(.icon--online),
+  [data-stored] .queue__lock :global(.icon--lock),
+  .queue:not([data-stored]) .queue__lock :global(.icon--unlock) {
+    visibility: hidden;
+  }
+
+  .queue:not([data-online]) .queue__net {
+    border-color: var(--red-light);
+    color: var(--red-light);
+  }
+
+  .queue__status {
+    min-height: 1.5em;
+    margin: var(--space-4) 0 var(--space-6);
+    font-size: var(--text-m);
+    line-height: 1.4;
+  }
+
+  .queue__status[hidden] {
+    display: none;
+  }
+
+  .queue__state {
+    margin-top: 0.35rem;
+    font-weight: 650;
+    color: var(--gray);
+  }
+
+  .queue__flow :is(.node, .wire) {
+    transition:
+      color var(--dur-2) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out);
+  }
+
+  /* What holds the photo is lit */
+  [data-taken] :is(.queue__before, .queue__phone),
+  [data-stored] .queue__after {
+    background-color: var(--stone-2);
+  }
+
+  [data-stored] .queue__cloud {
+    box-shadow: inset 0 0 0 2px var(--bone);
+  }
+
+  [data-taken] :is(.queue__before, .queue__phone) .queue__state,
+  [data-stored] :is(.queue__cloud, .queue__after) .queue__state {
+    color: var(--bone);
+  }
+
+  [data-taken] .queue__save,
+  [data-stored] :is(.queue__send, .queue__unlock) {
+    color: var(--bone);
+  }
+
+  [data-upload='sending'] .queue__send,
+  [data-upload='waiting'] .queue__send {
+    color: var(--red-light);
+  }
+
+  /* The photo on its way */
+  .queue__send {
+    overflow: clip;
+  }
+
+  .queue__send::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 1.1rem;
+    width: 11px;
+    background: linear-gradient(var(--bone), var(--bone)) top / 11px 14px no-repeat;
+    opacity: 0;
+  }
+
+  [data-upload='sending'] .queue__send::after {
+    opacity: 1;
+    animation: fall 1.5s linear;
+  }
+
+  @keyframes fall {
+    from {
+      transform: translateY(-14px);
+    }
+    to {
+      transform: translateY(calc(100% - 9px));
+    }
+  }
+
+  @container fig (min-width: 46rem) {
+    .queue__flow {
+      grid-template-columns: minmax(0, 3fr) minmax(5rem, 1.1fr) minmax(0, 3.2fr) minmax(9rem, 2.2fr) minmax(0, 3.2fr);
+      grid-auto-rows: minmax(7rem, auto);
+      row-gap: var(--space-3);
+    }
+
+    .queue__cloud {
+      grid-area: 1 / 5 / span 2;
+    }
+
+    .queue__unlock {
+      grid-area: 2 / 2 / span 1 / span 3;
+    }
+
+    .queue__unlock::before {
+      clip-path: polygon(0 5.5px, 9px 0, 9px 4.75px, 100% 4.75px, 100% 6.25px, 9px 6.25px, 9px 11px);
+    }
+
+    .queue__after {
+      grid-area: 2 / 1;
+    }
+
+    .queue__send::after {
+      inset: calc(50% - 6px) 0.6rem auto;
+      width: auto;
+      height: 12px;
+      background: linear-gradient(var(--bone), var(--bone)) left / 16px 12px no-repeat;
+    }
+
+    [data-upload='sending'] .queue__send::after {
+      animation-name: cross;
+    }
+  }
+
+  @keyframes cross {
+    from {
+      transform: translateX(-16px);
+    }
+    to {
+      transform: translateX(calc(100% - 9px));
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .queue__controls .btn {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+  }
+</style>

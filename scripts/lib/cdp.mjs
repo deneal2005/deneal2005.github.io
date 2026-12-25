@@ -16,6 +16,7 @@ function findBrowser() {
     '/usr/bin/google-chrome',
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
+    '/opt/pw-browsers/chromium',
   ].find((p) => p && existsSync(p));
   if (!path) throw new Error('No Chrome/Edge found. Set CHROME_PATH.');
   return path;
@@ -28,6 +29,8 @@ export async function launch({ args = [] } = {}) {
     '--headless=new',
     '--hide-scrollbars',
     '--no-first-run',
+    // Chrome refuses to start as root without this (containers, some CI images)
+    ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${mkdtempSync(join(tmpdir(), 'cdp-'))}`,
     ...args,

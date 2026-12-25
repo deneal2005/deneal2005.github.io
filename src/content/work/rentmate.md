@@ -1,7 +1,6 @@
 ---
 order: 1
 title: RentMate
-titleLines: ['Rent', 'Mate']
 summary: A trust-first marketplace for booking identity-verified companions for platonic, public plans. Coffee, events, city tours, study sessions.
 kind: Web platform
 year: 2026
@@ -18,7 +17,6 @@ links:
   live: https://rent-mate-beryl.vercel.app/
 plate: rentmate
 alt: A gold verification seal of six segments over a city at night, with a brushed check mark at its centre.
-detailAlt: Close-up of the seal's segments and the check mark, printed over a faint halftone glow.
 screens:
   - src: ../../assets/work/rentmate-home.jpg
     alt: The RentMate homepage. The headline reads “Good company, on the record.” beside a trust score of 96 out of 100 inside a verification ring.

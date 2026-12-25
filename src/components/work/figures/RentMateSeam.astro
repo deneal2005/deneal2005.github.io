@@ -1,0 +1,144 @@
+---
+/**
+ * RentMate, "One seam between the interface and the API": the module every
+ * network call goes through, and the one setting that decides where it leads.
+ * The switch is two radio buttons and the rest is CSS, so it works without scripts.
+ */
+import Figure from './Figure.astro';
+---
+
+<Figure caption="The switch is a single environment variable. The screens are the same in both positions.">
+  <div class="seam">
+    <fieldset class="seam__switch">
+      <legend>API address</legend>
+      <label><input type="radio" name="seam" value="none" checked /> <span>Not set</span></label>
+      <label><input type="radio" name="seam" value="set" /> <span>Set</span></label>
+    </fieldset>
+
+    <div class="fig__flow seam__flow">
+      <div class="node seam__ui"><strong>The interface</strong> Every screen</div>
+      <div class="wire seam__in"><span>every network call</span></div>
+      <div class="node seam__module"><strong>One module</strong> The only way out</div>
+      <div class="branch seam__mock">
+        <div class="wire"><span>no address</span></div>
+        <div class="node"><strong>Mock data</strong> Realistic, no server needed</div>
+      </div>
+      <div class="branch seam__real">
+        <div class="wire"><span>address set</span></div>
+        <div class="node"><strong>NestJS API</strong> Real requests, same functions</div>
+      </div>
+    </div>
+  </div>
+</Figure>
+
+<style>
+  .seam__switch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    margin: 0 0 var(--space-6);
+    padding: 0;
+    border: 0;
+    font-size: var(--text-s);
+    font-weight: 600;
+  }
+
+  .seam__switch legend {
+    float: left;
+    margin-right: var(--space-4);
+    padding: 0;
+  }
+
+  .seam__switch input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  .seam__switch label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .seam__switch label span {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1.1rem;
+    background: var(--stone);
+    color: var(--gray);
+    transition:
+      background-color var(--dur-1) linear,
+      color var(--dur-1) linear;
+  }
+
+  .seam__switch input:checked + span {
+    background: var(--bone);
+    color: var(--black);
+  }
+
+  .seam__switch input:focus-visible + span {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .seam__switch input:not(:checked) + span:hover {
+      color: var(--bone);
+    }
+  }
+
+  .seam__flow :is(.node, .wire) {
+    transition:
+      color var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out);
+  }
+
+  /* The way the calls go right now */
+  .seam__in,
+  .seam:has([value='none']:checked) .seam__mock .wire,
+  .seam:has([value='set']:checked) .seam__real .wire {
+    color: var(--red-light);
+  }
+
+  .seam:has([value='none']:checked) .seam__mock,
+  .seam:has([value='set']:checked) .seam__real {
+    --wire: var(--red-light);
+  }
+
+  .seam:has([value='none']:checked) .seam__mock .node,
+  .seam:has([value='set']:checked) .seam__real .node {
+    box-shadow: inset 0 0 0 2px var(--red-light);
+  }
+
+  /* and the way they don't: an empty outline, still readable */
+  .seam:has([value='none']:checked) .seam__real,
+  .seam:has([value='set']:checked) .seam__mock {
+    --wire: var(--stone-2);
+  }
+
+  .seam:has([value='none']:checked) .seam__real .node,
+  .seam:has([value='set']:checked) .seam__mock .node {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--stone-2);
+  }
+
+  .seam:has([value='none']:checked) .seam__real .node strong,
+  .seam:has([value='set']:checked) .seam__mock .node strong {
+    color: var(--gray);
+  }
+
+  @container fig (min-width: 46rem) {
+    .seam__flow {
+      grid-template-columns: minmax(0, 2.6fr) minmax(7.5rem, 2fr) minmax(0, 2.4fr) minmax(6.5rem, 1.8fr) minmax(0, 3.4fr);
+      grid-auto-rows: minmax(5.25rem, auto);
+      row-gap: var(--space-3);
+    }
+
+    .seam__ui,
+    .seam__in,
+    .seam__module {
+      grid-row: 1 / span 2;
+    }
+  }
+</style>

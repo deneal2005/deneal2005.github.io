@@ -1,12 +1,16 @@
 // End-to-end QA against a running site (dev or preview).
 // Crawls every internal link from the homepage, then checks each page for:
-// HTTP status, console errors, horizontal overflow on a 375px phone, images
-// without alt text, a single h1, unnamed links/buttons and broken #anchors.
-// External links get a status check, and the key interactions get exercised.
+// HTTP status, console errors, horizontal overflow on a 375px phone, a single
+// h1, broken #anchors, WCAG 2.2 AA and best practices (axe-core, on a phone and
+// on a desktop) and the files its <head> points to. External links get a status
+// check, and the key interactions get exercised.
 //
 // Usage: node scripts/qa.mjs [baseUrl=http://localhost:4321] [--skip-external]
-import { launch } from './lib/cdp.mjs';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { launch, sleep } from './lib/cdp.mjs';
 
+const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const base = (process.argv.slice(2).find((a) => !a.startsWith('--')) ?? 'http://localhost:4321').replace(/\/$/, '');
 const skipExternal = process.argv.includes('--skip-external');
 const failures = [];
@@ -21,6 +25,16 @@ const queue = ['/'];
 const external = new Map();
 const anchors = [];
 const idsByPage = new Map();
+const files = new Map();
+
+/** Every accessibility rule the open page breaks at its current size. */
+async function audit(where) {
+  await page.eval(`${axe}; 0`);
+  const broken = await page.eval(`axe.run(document, {
+    runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
+  }).then(({ violations }) => violations.flatMap((v) => v.nodes.slice(0, 4).map((n) => v.id + ': ' + n.target.join(' ') + ' (' + (n.any[0]?.message ?? v.help) + ')')))`);
+  broken.forEach((what) => fail(where, what));
+}
 
 while (queue.length) {
   const path = queue.shift();
@@ -33,16 +47,14 @@ while (queue.length) {
 
   page.errors.length = 0;
   await page.viewport(375, 812, { mobile: true });
-  await page.goto(base + path);
+  await page.goto(base + path, 1500);
 
   const report = await page.eval(`(() => {
-    const name = (el) => (el.getAttribute('aria-label') || el.textContent || el.querySelector('img[alt]')?.alt || '').trim();
     return {
       // clientWidth, not innerWidth: on phones the layout viewport grows to fit overflowing content.
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       h1: document.querySelectorAll('h1').length,
-      noAlt: [...document.querySelectorAll('img:not([alt])')].map((i) => i.src),
-      unnamed: [...document.querySelectorAll('a[href], button')].filter((el) => !name(el) && !el.closest('[aria-hidden="true"]')).map((el) => el.outerHTML.slice(0, 90)),
+      files: [...document.querySelectorAll('link[rel~="icon"], link[rel="manifest"], link[rel="apple-touch-icon"], link[rel="alternate"], meta[property="og:image"]')].map((e) => e.href || e.content),
       links: [...document.querySelectorAll('a[href]')].map((a) => a.href),
       ids: [...document.querySelectorAll('[id]')].map((e) => e.id),
     };
@@ -50,8 +62,12 @@ while (queue.length) {
 
   if (report.overflow > 1) fail(path, `horizontal overflow of ${report.overflow}px at 375px`);
   if (report.h1 !== 1) fail(path, `${report.h1} h1 elements (expected 1)`);
-  report.noAlt.forEach((src) => fail(path, `image without alt: ${src}`));
-  report.unnamed.forEach((html) => fail(path, `link/button without a name: ${html}`));
+  // The host in these can be the published one; the file has to be on this build either way.
+  report.files.forEach((href) => files.set(new URL(href, base).pathname, path));
+  await audit(`${path} (phone)`);
+  await page.viewport(1440, 900);
+  await sleep(300);
+  await audit(`${path} (desktop)`);
   page.errors.forEach((e) => fail(path, `console: ${e}`));
 
   for (const href of report.links) {
@@ -72,6 +88,11 @@ while (queue.length) {
 for (const { from, page: target, id } of anchors) {
   if (id === 'top') continue;
   if (!idsByPage.get(target)?.has(id)) fail(from, `link to ${target}#${id}, but no element has that id`);
+}
+
+for (const [path, from] of files) {
+  const res = await fetch(base + path);
+  if (res.status !== 200) fail(from, `<head> points to ${path}, which answered ${res.status}`);
 }
 
 // ── 404 ──────────────────────────────────────────────────
@@ -101,7 +122,11 @@ const contents = await page.eval(`(async () => {
   await wait(300);
   const opened = dialog.open && dialog.contains(document.activeElement);
   dialog.querySelector('a.ops__row[href="/#campaigns"]').click();
-  await wait(400);
+  // The page glides there: done once it has stopped moving.
+  for (let last = -1, still = 0; still < 5; last = scrollY) {
+    await wait(60);
+    still = scrollY === last ? still + 1 : 0;
+  }
   const top = Math.round(document.getElementById('campaigns').getBoundingClientRect().top);
   return { opened, closed: !dialog.open, top, focused: document.activeElement.id };
 })()`);
@@ -109,6 +134,25 @@ if (!contents.opened) fail('/', 'operations map did not open with focus inside')
 if (!contents.closed) fail('/', 'operations map stayed open after choosing a sector');
 if (Math.abs(contents.top) > 120) fail('/', `choosing a sector left it ${contents.top}px from the top of the viewport`);
 if (contents.focused !== 'campaigns') fail('/', `focus went to "${contents.focused}" instead of the chosen sector`);
+
+const search = await page.eval(`(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  document.querySelector('[data-contents-open]').click();
+  const field = document.querySelector('[data-search]');
+  const results = document.querySelector('[data-search-results]');
+  const ask = async (words) => {
+    field.value = words;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(600);
+    return [...results.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'));
+  };
+  const found = await ask('redis');
+  const none = await ask('zzzzzz');
+  document.getElementById('contents').close();
+  return { found, none };
+})()`);
+if (!search.found.some((href) => href.startsWith('/work/'))) fail('/', 'searching the map for "redis" did not find the project that uses it');
+if (search.none.length) fail('/', 'searching the map for nonsense still listed results');
 
 const chart = await page.eval(`(async () => {
   const plot = document.querySelector('[data-activity]');

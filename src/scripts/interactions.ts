@@ -1,4 +1,4 @@
-import { finePointer, onFrame, reducedMotion } from './env';
+import { finePointer, reducedMotion } from './env';
 
 /** Elements that lean toward the pointer, for the few actions worth reaching for. */
 export function initMagnetic() {
@@ -17,22 +17,6 @@ export function initMagnetic() {
   });
 }
 
-/** Parallax for elements marked [data-depth]: a fraction of their distance from the viewport centre. */
-export function initDepth() {
-  const items = [...document.querySelectorAll<HTMLElement>('[data-depth]')];
-  if (!items.length) return;
-  onFrame(() => {
-    if (reducedMotion.matches) return;
-    const mid = innerHeight / 2;
-    for (const el of items) {
-      const r = el.getBoundingClientRect();
-      if (r.bottom < -200 || r.top > innerHeight + 200) continue;
-      const offset = (r.top + r.height / 2 - mid) * (Number(el.dataset.depth) || 0.1);
-      el.style.setProperty('--depth', `${offset.toFixed(1)}px`);
-    }
-  });
-}
-
 /** Copy-to-clipboard for the email address. */
 export function initInvitation() {
   document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((button) => {
@@ -47,7 +31,7 @@ export function initInvitation() {
         if (status) status.textContent = 'Email address copied to the clipboard.';
       } catch {
         label.textContent = 'Copy blocked';
-        if (status) status.textContent = 'Your browser blocked copying. Select the address above to copy it by hand.';
+        if (status) status.textContent = 'Your browser blocked copying. “Email me” opens a message with the address filled in.';
       }
       setTimeout(() => {
         label.textContent = initial;

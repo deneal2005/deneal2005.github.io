@@ -1,0 +1,70 @@
+---
+/** RentMate, "How it's built": two applications and what they stand on. */
+import Figure from './Figure.astro';
+---
+
+<Figure caption="Two applications from one repository. The web app is deployed on Vercel, the API on Railway.">
+  <div class="fig__flow sys">
+    <div class="node sys__web"><strong>Web app</strong> Next.js, React and TypeScript</div>
+    <div class="wire sys__requests"><span>requests</span></div>
+    <div class="wire wire--both sys__chat"><span>chat, over Socket.IO</span></div>
+    <div class="node sys__api"><strong>API</strong> NestJS</div>
+    <div class="branch">
+      <div class="wire"><span>through Prisma</span></div>
+      <div class="node"><strong>PostgreSQL</strong> Bookings and balances</div>
+    </div>
+    <div class="branch">
+      <div class="wire"><span>limits and codes</span></div>
+      <div class="node"><strong>Redis</strong> Rate limits, one-time sign-in codes, lockouts</div>
+    </div>
+    <div class="branch">
+      <div class="wire"><span>payments</span></div>
+      <div class="node node--theirs"><strong>Razorpay</strong> Outside service</div>
+    </div>
+  </div>
+</Figure>
+
+<style>
+  @container fig (min-width: 46rem) {
+    .sys {
+      grid-template-columns: minmax(0, 3fr) minmax(6.5rem, 2fr) minmax(0, 2.2fr) minmax(6.5rem, 2fr) minmax(0, 3.6fr);
+      grid-auto-rows: minmax(5.25rem, auto);
+      row-gap: var(--space-3);
+    }
+
+    .sys__web {
+      grid-area: 1 / 1 / span 3;
+    }
+
+    .sys__requests {
+      grid-area: 1 / 2;
+    }
+
+    .sys__chat {
+      grid-area: 3 / 2;
+    }
+
+    .sys__api {
+      grid-area: 1 / 3 / span 3;
+    }
+
+    .sys .branch .wire {
+      grid-column: 4;
+    }
+
+    .sys .branch .node {
+      grid-column: 5;
+    }
+  }
+
+  /* Standing up, the two lines between the applications run side by side */
+  @container fig (max-width: 45.99rem) {
+    .sys {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sys > :not(.wire) {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

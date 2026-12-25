@@ -1,0 +1,121 @@
+---
+/**
+ * Phones and tablets: navigation within reach of a thumb. The sector on screen
+ * (tap to open the map), a shortcut to Contact and the menu, with reading
+ * progress along the top edge. It arrives once the opening is behind you and
+ * is kept up to date by scripts/chrome.ts.
+ */
+import { sections } from '../../data/sections';
+---
+
+<nav class="dock" aria-label="Quick navigation" data-dock>
+  <span class="dock__read" aria-hidden="true"><span data-read-fill></span></span>
+  <button class="dock__where" type="button" aria-haspopup="dialog" aria-controls="contents" data-contents-open>
+    <span class="dock__title" data-dock-title>{sections[0].title}</span>
+    <span class="dock__ja" lang="ja" aria-hidden="true" data-dock-ja>{sections[0].ja}</span>
+    <span class="vh">, open the operations map</span>
+  </button>
+  <a class="dock__contact" href="/#beyond">Contact</a>
+  <button class="dock__menu" type="button" aria-haspopup="dialog" aria-controls="contents" aria-label="Menu" data-contents-open>
+    <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+  </button>
+</nav>
+
+<style>
+  .dock {
+    position: fixed;
+    inset: auto var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    z-index: var(--z-masthead);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: stretch;
+    height: 3.5rem;
+    background: var(--stone);
+    box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.55);
+    visibility: hidden;
+    transform: translateY(calc(100% + 2rem));
+    transition:
+      transform var(--dur-3) var(--ease-out),
+      visibility 0s var(--dur-3);
+  }
+
+  .dock[data-shown] {
+    visibility: visible;
+    transform: none;
+    transition: transform var(--dur-3) var(--ease-out);
+  }
+
+  @media (min-width: 64rem) {
+    .dock {
+      display: none;
+    }
+  }
+
+  .dock__read {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    pointer-events: none;
+  }
+
+  .dock__read span {
+    position: absolute;
+    inset: 0;
+    background: var(--red);
+    transform: scaleX(var(--progress, 0));
+    transform-origin: left;
+  }
+
+  .dock__where {
+    display: flex;
+    align-items: baseline;
+    align-content: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding-inline: var(--space-4);
+    overflow: hidden;
+    line-height: 3.5rem;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  .dock__title {
+    font-family: var(--type-display);
+    font-stretch: 75%;
+    font-weight: 800;
+    font-size: 1.125rem;
+    text-transform: uppercase;
+  }
+
+  .dock__ja {
+    font-family: var(--type-jp);
+    font-weight: 700;
+    font-size: 0.8125rem;
+    color: var(--gray);
+  }
+
+  .dock__contact {
+    display: grid;
+    place-items: center;
+    padding-inline: var(--space-4);
+    font-size: var(--text-s);
+    font-weight: 600;
+  }
+
+  .dock__menu {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    background: var(--red);
+    color: var(--bone);
+  }
+
+  .dock__where:active,
+  .dock__contact:active {
+    background: var(--stone-2);
+  }
+
+  .dock__menu:active {
+    background: var(--red-deep);
+  }
+</style>

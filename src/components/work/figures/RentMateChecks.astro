@@ -1,0 +1,76 @@
+---
+/** RentMate, "Money and permissions": two checks for every admin action, and why the second one is there. */
+import Figure from './Figure.astro';
+---
+
+<Figure caption="Hiding a button is not a permission check, so the API checks again. A request that never touched the interface is refused just the same.">
+  <div class="fig__flow checks">
+    <div class="node checks__admin"><strong>An admin</strong> One of seven roles</div>
+    <div class="wire checks__a"><span>clicks</span></div>
+    <div class="node checks__ui"><strong>Interface</strong> Hides what the role can’t do</div>
+    <div class="wire checks__b"><span>request</span></div>
+    <div class="node node--theirs checks__hand"><strong>A request sent by hand</strong></div>
+    <div class="wire checks__around"><span>goes around the interface</span></div>
+    <div class="node checks__api"><strong>API</strong> Checks the role itself, and refuses what it can’t do</div>
+    <div class="wire checks__log"><span>recorded</span></div>
+    <div class="node checks__audit"><strong>Audit log</strong> Admin actions</div>
+  </div>
+</Figure>
+
+<style>
+  @container fig (min-width: 46rem) {
+    .checks {
+      grid-template-columns:
+        minmax(0, 2.2fr) minmax(4.5rem, 1fr) minmax(0, 2.4fr) minmax(5rem, 1fr) minmax(0, 2.6fr) minmax(5.5rem, 1fr)
+        minmax(0, 1.8fr);
+      grid-auto-rows: minmax(5.25rem, auto);
+      row-gap: var(--space-3);
+    }
+
+    .checks__hand {
+      grid-area: 2 / 1;
+    }
+
+    .checks__around {
+      grid-area: 2 / 2 / span 1 / span 3;
+    }
+
+    .checks__api {
+      grid-area: 1 / 5 / span 2;
+    }
+
+    .checks__log {
+      grid-area: 1 / 6 / span 2;
+    }
+
+    .checks__audit {
+      grid-area: 1 / 7 / span 2;
+    }
+  }
+
+  /* Standing up, the way around runs beside the main road */
+  @container fig (max-width: 45.99rem) {
+    .checks {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-3);
+    }
+
+    .checks__hand {
+      grid-area: 1 / 2;
+    }
+
+    .checks__around {
+      grid-area: 2 / 2 / span 3;
+    }
+
+    .checks__api,
+    .checks__log,
+    .checks__audit {
+      grid-column: 1 / -1;
+    }
+
+    .checks .node {
+      padding-inline: 0.85rem;
+    }
+  }
+</style>

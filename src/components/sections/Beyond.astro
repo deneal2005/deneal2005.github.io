@@ -1,536 +1,123 @@
 ---
 /**
- * 06 — Beyond the Wall (壁の外): contact, set as a dispatch console. One
- * primary action (write to me), the address one tap from the clipboard, and
- * every other channel as a labelled row. Below it, the view from outside: the
- * wall a dark line on the horizon, a red signal flare rising from it.
- * Contact links render as icons and labels, never as raw addresses.
+ * Beyond the Wall (壁の外): contact. One primary action, the address one tap from
+ * the clipboard, every other channel as an icon, and the motto to end on.
  */
-import Arrow from '../ui/Arrow.astro';
 import Icon from '../ui/Icon.astro';
+import Overlook from '../ui/Overlook.astro';
+import ProfileLinks from '../ui/ProfileLinks.astro';
+import { goal } from '../../data/path';
 import { sectionById } from '../../data/sections';
 import { site } from '../../data/site';
-import { profileLinks } from '../../lib/links';
 
 const section = sectionById('beyond');
-const links = profileLinks();
-const email = links.find((l) => l.id === 'email');
-const channels = links.filter((l) => l.id !== 'email');
+const [first, ...rest] = section.title.split(' ');
 ---
 
 <section
   id={section.id}
-  class="invite"
-  data-tone="ink"
+  class="beyond"
   data-sector
-  data-sector-no={section.no}
   data-sector-ja={section.ja}
   data-sector-title={section.title}
   aria-labelledby="beyond-title"
 >
-  <div class="invite__inner wrap">
-    <div class="invite__head">
-      <p class="meta invite__label">
-        <span class="invite__no">{section.no}</span> Sector {section.no} · {section.file}
-      </p>
-      <p class="invite__ja tate" lang="ja" aria-hidden="true">{section.ja}</p>
+  <Overlook id="beyond-title" lines={[first, rest.join(' ')]} ja={section.ja}>
+    <p class="beyond__lede" data-reveal="fade" style="--i: 2">
+      A question about my work, something you’d like to build together, or a bug you found on this site: write to me.
+    </p>
+
+    {
+      site.email && (
+        <div class="beyond__actions" data-reveal="fade" style="--i: 3">
+          <a class="btn btn--ink" href={`mailto:${site.email}`} data-magnetic="0.2">
+            <Icon name="mail" /> Email me
+          </a>
+          <button class="btn" type="button" data-copy={site.email}>
+            <span class="beyond__copy" aria-hidden="true">
+              <Icon name="copy" />
+              <Icon name="check" />
+            </span>
+            <span data-copy-label>Copy address</span>
+          </button>
+          <p class="vh" aria-live="polite" data-copy-status />
+        </div>
+      )
+    }
+    <div data-reveal="fade" style="--i: 4">
+      <ProfileLinks class="beyond__links" exclude={['email']} />
     </div>
 
-    <h2 id="beyond-title" class="invite__title display" data-reveal="rise">
-      <span class="rise" style="--line: 0"><span>{section.title}</span></span>
-      <span class="rise invite__title-2" style="--line: 1"><span>Send word.</span></span>
-    </h2>
-
-    <div class="invite__grid">
-      <div class="invite__body" data-reveal="fade">
-        <p class="invite__lede">
-          A question about something on this site, a thing you’d like to build together, or a bug you found in it: write
-          to me.
-        </p>
-        <ul class="invite__topics meta" aria-label="Good reasons to write">
-          <li>Projects and collaboration</li>
-          <li>Questions about my work</li>
-          <li>Bugs on this site</li>
-        </ul>
-      </div>
-
-      <!-- The dispatch console -->
-      <div class="dispatch" data-reveal="fade" style="--i: 2">
-        <p class="dispatch__strip meta">
-          <span><span lang="ja" class="dispatch__jp">通信</span> Dispatch</span>
-          <span class="dispatch__open"><span class="dispatch__dot" aria-hidden="true"></span>Channel open</span>
-        </p>
-
-        {
-          email && (
-            <div class="dispatch__primary">
-              <a class="btn btn--ink dispatch__write" href={email.href} data-magnetic="0.15">
-                <Icon name="mail" />
-                Write to me
-                <Arrow />
-              </a>
-              <button class="btn dispatch__copy" type="button" data-copy={site.email}>
-                <span data-copy-label>Copy email</span>
-              </button>
-              <p class="vh" aria-live="polite" data-copy-status></p>
-            </div>
-          )
-        }
-
-        {
-          channels.length > 0 && (
-            <ul class="dispatch__channels">
-              {channels.map((link) => (
-                <li>
-                  <a
-                    class="channel"
-                    href={link.href}
-                    target={link.newTab ? '_blank' : undefined}
-                    rel={link.newTab ? (link.me ? 'me noopener' : 'noopener') : undefined}
-                  >
-                    <span class="channel__icon" aria-hidden="true">
-                      {link.icon ? <Icon name={link.icon} /> : <span class="channel__mono">{link.label.slice(0, 2)}</span>}
-                    </span>
-                    <span class="channel__label meta">{link.label}</span>
-                    <span class="channel__detail">{link.detail}</span>
-                    <Arrow dir={link.newTab ? 'out' : 'right'} />
-                    {link.newTab && <span class="vh">(opens in a new tab)</span>}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )
-        }
-      </div>
-    </div>
-  </div>
-
-  <!-- The view from outside the wall -->
-  <div class="horizon" aria-hidden="true">
-    <div class="horizon__glow"></div>
-    <div class="flare" data-depth="-0.1">
-      <span class="flare__trail"></span>
-      <span class="flare__burst"></span>
-      <span class="flare__label meta"><span lang="ja" class="dispatch__jp">信号弾</span> Signal fired</span>
-    </div>
-    <div class="horizon__smoke"></div>
-    <svg class="horizon__wall" viewBox="0 0 1600 160" preserveAspectRatio="none">
-      <path
-        d="M0 104H180V96H196V104H520V90H530V80H548V90H558V104H980V98H996V104H1240V88H1250V78H1268V88H1278V104H1600V160H0Z"
-      ></path>
-      <path class="horizon__ground" d="M0 132C300 124 520 136 800 130C1080 124 1300 134 1600 128V160H0Z"></path>
-    </svg>
-  </div>
+    <p class="beyond__motto" data-reveal="fade" style="--i: 5">
+      <span lang="ja">{goal.motto.ja}</span>
+      {goal.motto.en} The goal: {goal.title.charAt(0).toLowerCase() + goal.title.slice(1)}.
+    </p>
+  </Overlook>
 </section>
 
 <style>
-  .invite {
-    position: relative;
-    padding-top: var(--space-section);
-    overflow: clip;
-    isolation: isolate;
-  }
-
-  .invite__inner {
-    position: relative;
-    z-index: 1;
-  }
-
-  .invite__head {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    padding-top: var(--space-5);
-    border-top: 1px solid var(--color-rule-strong);
-  }
-
-  .invite__head::before {
-    content: '';
-    position: absolute;
-    top: -2px;
-    left: 0;
-    width: 4.5rem;
-    height: 3px;
-    background: var(--red);
-  }
-
-  .invite__label {
-    color: var(--color-text);
-  }
-
-  .invite__no {
-    color: var(--red-light);
-    margin-right: var(--space-3);
-  }
-
-  .invite__ja {
-    font-size: clamp(2rem, 1.3rem + 2.4vw, 4rem);
-    letter-spacing: 0.1em;
-  }
-
-  .invite__title {
+  .beyond__lede {
+    max-width: 30rem;
     margin-top: var(--space-6);
-    font-size: var(--text-giga);
-    font-weight: 900;
-    line-height: 0.86;
-    text-transform: uppercase;
-  }
-
-  .invite__title-2 {
-    color: var(--red-light);
-  }
-
-  .invite__grid {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
-    row-gap: var(--space-7);
-    margin-top: var(--space-8);
-    align-items: start;
-  }
-
-  .invite__body {
-    grid-column: 1 / span 5;
-  }
-
-  .invite__lede {
-    max-width: 28rem;
     font-size: var(--text-m);
     line-height: 1.45;
   }
 
-  .invite__topics {
-    display: grid;
-    gap: var(--space-2);
-    margin-top: var(--space-6);
-    color: var(--gray);
-  }
-
-  .invite__topics li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .invite__topics li::before {
-    content: '';
-    width: 0.5rem;
-    height: 2px;
-    background: var(--red);
-  }
-
-  /* ── Dispatch console ─────────────────────────────── */
-  .dispatch {
-    grid-column: 7 / -1;
-    padding: clamp(1.25rem, 2.5vw, 2rem);
-    border: 1px solid var(--color-rule-strong);
-    background:
-      linear-gradient(rgb(235 229 216 / 0.03) 1px, transparent 1px) 0 0 / 32px 32px,
-      linear-gradient(90deg, rgb(235 229 216 / 0.03) 1px, transparent 1px) 0 0 / 32px 32px,
-      rgb(12 11 10 / 0.85);
-    box-shadow: 0 2rem 4rem rgb(0 0 0 / 0.4);
-  }
-
-  .dispatch__strip {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--color-rule);
-    color: var(--bone);
-  }
-
-  .dispatch__jp {
-    font-family: var(--type-jp);
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--red-light);
-  }
-
-  .dispatch__open {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--gray);
-  }
-
-  .dispatch__dot {
-    width: 0.45rem;
-    height: 0.45rem;
-    border-radius: 50%;
-    background: #5f8f5a;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .dispatch__dot {
-      animation: blink 2.4s ease-in-out infinite;
-    }
-  }
-
-  @keyframes blink {
-    50% {
-      opacity: 0.3;
-    }
-  }
-
-  .dispatch__primary {
+  .beyond__actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-    margin-top: var(--space-5);
+    margin-top: var(--space-6);
   }
 
-  .dispatch__write {
-    flex: 1 1 auto;
-    justify-content: space-between;
-    min-height: 3.5rem;
-    font-size: 0.8125rem;
-  }
-
-  .dispatch__write :global(.icon) {
-    width: 1.1rem;
-    height: 1.1rem;
-  }
-
-  .dispatch__copy {
-    min-height: 3.5rem;
-  }
-
-  .dispatch :global(.btn.is-copied) {
-    background-color: var(--red);
-    border-color: var(--red);
-    color: var(--bone);
-  }
-
-  .dispatch__channels {
-    margin-top: var(--space-5);
-    border-top: 1px solid var(--color-rule);
-  }
-
-  .channel {
+  /* The two icons share one place, and swap once the address is copied */
+  .beyond__copy {
     display: grid;
-    grid-template-columns: 2.75rem 6rem minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-4);
-    min-height: 3.5rem;
-    padding-block: var(--space-2);
-    border-bottom: 1px solid var(--color-rule);
-    transition: background-color var(--dur-1) linear;
   }
 
-  .channel__icon {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 1px solid var(--color-rule-strong);
-    transition:
-      background-color var(--dur-2) var(--ease-out),
-      border-color var(--dur-2) var(--ease-out);
+  .beyond__copy :global(.icon) {
+    grid-area: 1 / 1;
+    transition: opacity var(--dur-1) linear;
   }
 
-  .channel__icon :global(.icon) {
-    width: 1.1rem;
-    height: 1.1rem;
+  .beyond__copy :global(.icon--check),
+  .is-copied .beyond__copy :global(.icon--copy) {
+    opacity: 0;
   }
 
-  .channel__mono {
-    font-family: var(--type-mono);
-    font-size: 0.75rem;
-    font-weight: 500;
-    text-transform: uppercase;
+  .is-copied .beyond__copy :global(.icon--check) {
+    opacity: 1;
   }
 
-  .channel__label {
-    color: var(--gray);
+  .beyond :global(.beyond__links) {
+    margin: var(--space-4) 0 0 -0.7rem;
   }
 
-  .channel__detail {
-    font-family: var(--type-display);
-    font-stretch: 80%;
-    font-weight: 700;
-    font-size: var(--text-m);
-    overflow-wrap: anywhere;
-  }
-
-  .channel :global(.arrow) {
-    width: 0.9rem;
-    height: 0.7rem;
-  }
-
-  @media (hover: hover) {
-    .channel:hover .channel__icon {
-      background: var(--red);
-      border-color: var(--red);
-    }
-
-    .channel:hover .channel__detail {
-      color: var(--red-light);
-    }
-  }
-
-  .channel:active {
-    background: rgb(235 229 216 / 0.04);
-  }
-
-  /* ── The view from outside the wall ───────────────── */
-  .horizon {
-    position: relative;
-    height: clamp(13rem, 26vw, 22rem);
+  .beyond__motto {
+    max-width: 26rem;
     margin-top: var(--space-8);
-    pointer-events: none;
+    color: var(--color-text-muted);
   }
 
-  .horizon__glow {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(40% 70% at 68% 100%, rgb(179 35 28 / 0.32), transparent 70%),
-      radial-gradient(80% 60% at 50% 100%, rgb(120 84 52 / 0.25), transparent 75%);
+  .beyond__motto span {
+    display: block;
+    margin-bottom: var(--space-2);
+    font-family: var(--type-jp);
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2.1rem);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.06em;
+    color: var(--color-text);
   }
 
-  .horizon__smoke {
-    position: absolute;
-    inset: auto 0 18% 0;
-    height: 45%;
-    background:
-      radial-gradient(18% 40% at 22% 70%, rgb(110 104 98 / 0.18), transparent 70%),
-      radial-gradient(22% 45% at 74% 75%, rgb(110 104 98 / 0.2), transparent 70%),
-      radial-gradient(14% 35% at 52% 80%, rgb(110 104 98 / 0.14), transparent 70%);
-  }
-
-  .horizon__wall {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    max-width: none;
-    height: 45%;
-    fill: #050505;
-  }
-
-  .horizon__ground {
-    fill: #030303;
-  }
-
-  /* A signal flare fired from the wall: its smoke trail, and the burning star at the top */
-  .flare {
-    position: absolute;
-    left: 68%;
-    bottom: 26%;
-    height: 72%;
-    width: 2px;
-    transform: translateY(var(--depth, 0px));
-  }
-
-  .flare__trail {
-    position: absolute;
-    inset: 0 -1.25rem;
-    background: linear-gradient(0deg, rgb(179 35 28 / 0.05), rgb(179 35 28 / 0.4) 70%, rgb(226 73 61 / 0.6));
-    mask-image: linear-gradient(90deg, transparent, #000 42%, #000 58%, transparent);
-  }
-
-  .flare__burst {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 0.7rem;
-    height: 0.7rem;
-    margin: -0.35rem 0 0 -0.35rem;
-    border-radius: 50%;
-    background: #ffd9c4;
-    box-shadow:
-      0 0 0.6rem 0.25rem rgb(226 73 61 / 0.9),
-      0 0 3rem 1.25rem rgb(179 35 28 / 0.45);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .flare__burst {
-      animation: flicker 1.6s steps(4) infinite;
-    }
-  }
-
-  @keyframes flicker {
-    50% {
-      opacity: 0.75;
-      transform: scale(0.9);
-    }
-  }
-
-  .flare__label {
-    position: absolute;
-    top: -0.5rem;
-    left: 1.75rem;
-    display: flex;
-    gap: var(--space-2);
-    white-space: nowrap;
-    color: var(--gray);
-  }
-
-  .flare__label::before {
-    content: '';
-    position: absolute;
-    top: 50%;
-    right: calc(100% + 0.4rem);
-    width: 1rem;
-    height: 1px;
-    background: var(--gray);
-  }
-
-  @media (max-width: 63.99rem) {
-    .invite__body,
-    .dispatch {
-      grid-column: 1 / -1;
+  @media (max-width: 30rem) {
+    .beyond__actions {
+      align-self: stretch;
     }
 
-    .invite__title {
-      font-size: clamp(2.9rem, 13vw, 6rem);
-    }
-
-    .flare {
-      left: 72%;
-    }
-  }
-
-  @media (max-width: 47.99rem) {
-    .channel {
-      grid-template-columns: 2.75rem minmax(0, 1fr) auto;
-    }
-
-    .channel__label {
-      display: none;
-    }
-
-    .dispatch__primary {
-      flex-direction: column;
-    }
-
-    .dispatch__write,
-    .dispatch__copy {
-      width: 100%;
-    }
-
-    .dispatch__copy {
+    .beyond__actions .btn {
+      flex: 1 1 auto;
       justify-content: center;
-      min-height: 3rem;
-    }
-
-    .flare__label {
-      left: auto;
-      right: 1.75rem;
-    }
-
-    .flare__label::before {
-      right: auto;
-      left: calc(100% + 0.4rem);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .flare {
-      transform: none;
     }
   }
 </style>

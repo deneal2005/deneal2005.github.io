@@ -1,7 +1,6 @@
 ---
 order: 2
 title: GreenUP
-titleLines: ['Green', 'UP']
 summary: A student sustainability tracker. Log trees and clean-ups with photo and GPS proof, and watch them appear on a live world map.
 kind: Web app
 year: 2026
@@ -18,7 +17,16 @@ links:
   live: https://deneal2005.github.io/GreenUP/
 plate: greenup
 alt: A sapling growing from the top of a globe printed in pale dots on black, with gold map pins scattered across it.
-detailAlt: Close-up of the globe's halftone dots and two of the gold pins.
+screens:
+  - src: ../../assets/work/greenup-dashboard.jpg
+    alt: The GreenUP dashboard in dark mode, filled with sample data. Trees planted, clean-ups and weight collected along the top, a ring at 68 percent towards the next level, a shelf of badges and a list of recent actions.
+    caption: The dashboard in dark mode, with sample data.
+  - src: ../../assets/work/greenup-log.jpg
+    alt: Logging a tree on a phone. The slot for the “before” photo is open. The “after” slot below it is greyed out.
+    caption: The “after” slot stays locked until the “before” photo is stored.
+  - src: ../../assets/work/greenup-home.jpg
+    alt: The GreenUP homepage, headed “We plant, we clean, the planet keeps score.” beside a drawing of a tree with floating cards for a badge, points and GPS coordinates.
+    caption: The homepage.
 ---
 
 ## What it is

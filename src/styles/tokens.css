@@ -27,8 +27,6 @@
 
   /* ── Semantic ─────────────────────────────────────────── */
   --color-bg: var(--void);
-  --color-bg-alt: var(--char);
-  --color-panel: var(--stone);
   --color-text: var(--bone);
   --color-text-muted: var(--gray);
   --color-accent: var(--red);
@@ -44,20 +42,16 @@
   --type-jp: var(--font-jp), 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
 
   /* ── Type scale (fluid) ───────────────────────────────── */
-  --text-mega: clamp(4rem, 1.8rem + 10vw, 14rem); /* the opening title */
-  --text-giga: clamp(3.2rem, 1.6rem + 7vw, 10rem); /* section titles */
-  --text-xl: clamp(2.6rem, 1.5rem + 4.6vw, 6.5rem); /* project titles */
-  --text-l: clamp(1.45rem, 1.1rem + 1.5vw, 2.4rem); /* ledes */
-  --text-m: clamp(1.15rem, 1.02rem + 0.55vw, 1.45rem);
+  --text-giga: clamp(3.25rem, 1.4rem + 8vw, 9.5rem); /* section titles */
+  --text-xl: clamp(2.75rem, 1.4rem + 5.6vw, 7rem); /* project titles */
+  --text-l: clamp(1.5rem, 1.1rem + 1.6vw, 2.6rem); /* ledes */
+  --text-m: clamp(1.15rem, 1.05rem + 0.45vw, 1.4rem);
   --text-base: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
-  --text-s: 0.9375rem;
-  --text-xs: 0.75rem; /* metadata, always mono + uppercase */
+  --text-s: 0.9375rem; /* interface: buttons, navigation, captions */
+  --text-xs: 0.8125rem; /* figures on an axis, the smallest notes */
 
-  --leading-tight: 0.86;
-  --leading-snug: 1.12;
+  --leading-tight: 0.84;
   --leading-body: 1.6;
-  --tracking-meta: 0.18em;
-  --tracking-title: 0.3em;
   --stretch-condensed: 62%; /* Archivo at its narrowest: stencilled, industrial */
 
   /* ── Space (4px base) ─────────────────────────────────── */
@@ -71,14 +65,12 @@
   --space-8: 4rem;
   --space-9: 6rem;
   --space-10: 8rem;
-  --space-section: clamp(6rem, 3rem + 10vw, 12rem);
+  --space-section: clamp(5.5rem, 3rem + 8vw, 10.5rem);
 
   /* ── Layout ───────────────────────────────────────────── */
   --margin: clamp(1rem, 0.4rem + 3vw, 3.5rem);
   --gutter: clamp(0.75rem, 0.4rem + 1.4vw, 2rem);
-  --measure: 34rem;
   --masthead-h: 4rem;
-  --panel-border: 1px;
 
   /* ── Motion ───────────────────────────────────────────── */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* settles, never bounces */
@@ -99,14 +91,11 @@
 [data-tone='ink'],
 [data-on-ink] {
   --color-bg: var(--char);
-  --color-bg-alt: var(--stone);
 }
 
 /* Dossier: weathered paper with dark type, for documents inside the world. */
 [data-tone='paper'] {
   --color-bg: var(--paper);
-  --color-bg-alt: #cbbe9f;
-  --color-panel: #cfc2a5;
   --color-text: var(--paper-ink);
   --color-text-muted: #5a5246;
   --color-accent-text: #8e1a14;

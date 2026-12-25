@@ -39,9 +39,7 @@ export function initSound() {
   const src = toggle?.dataset.sound;
   if (!toggle || !src) return;
 
-  const audio = Object.assign(new Audio(src), { loop: true, volume: 0, preload: 'auto' });
-  // Buffer now, so the first gesture starts the music without a wait.
-  if (store.get(localStorage, MUTED_KEY) !== '1') audio.load();
+  const audio = Object.assign(new Audio(), { loop: true, volume: 0, preload: 'none', src });
   let fade = 0;
   let wanted = store.get(localStorage, MUTED_KEY) !== '1';
 
@@ -114,9 +112,17 @@ export function initSound() {
     return;
   }
 
-  // Try right away; if the browser blocks it, the first gesture anywhere starts it.
+  // The first gesture anywhere starts it. Once the page itself has loaded, also try without
+  // one, and buffer the track so that gesture is answered straight away.
   show(false);
-  play().then((ok) => {
-    if (!ok) GESTURES.forEach((type) => addEventListener(type, onGesture, { capture: true, passive: true }));
-  });
+  GESTURES.forEach((type) => addEventListener(type, onGesture, { capture: true, passive: true }));
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (connection?.saveData) return;
+  const arrive = () => {
+    if (!wanted || !audio.paused) return;
+    audio.preload = 'auto';
+    play();
+  };
+  if (document.readyState === 'complete') arrive();
+  else addEventListener('load', () => setTimeout(arrive, 400), { once: true });
 }

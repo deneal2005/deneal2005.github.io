@@ -1,6 +1,6 @@
 /**
- * Education, oldest first. Shown in Sector 02 (The Soldier) as a timeline; the entry with
- * `current: true` is marked as ongoing.
+ * Education, oldest first here and newest first on the site. Shown in The Soldier; the entry
+ * with `current: true` is marked as ongoing and stamped on the personnel file.
  */
 export interface EducationEntry {
   title: string;
@@ -15,7 +15,7 @@ export interface EducationEntry {
 export const education: EducationEntry[] = [
   {
     title: 'Emmanuel English Academy, Manipur',
-    subtitle: 'Nursery – Class 10',
+    subtitle: 'Nursery to Class 10',
     start: 2011,
     end: '2022',
   },
@@ -27,7 +27,7 @@ export const education: EducationEntry[] = [
   },
   {
     title: 'B.Tech in Artificial Intelligence and Data Science',
-    subtitle: 'Excel Engineering College – Anna University',
+    subtitle: 'Excel Engineering College, Anna University',
     start: 2025,
     end: 'Expected 2029',
     status: 'Currently pursuing',

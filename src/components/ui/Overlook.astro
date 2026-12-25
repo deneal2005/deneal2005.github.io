@@ -1,0 +1,160 @@
+---
+/**
+ * The view out through the breach, with room for words on the dark wall around
+ * it. It closes the homepage and carries the 404 page. Wide screens set the
+ * text beside the opening, upright ones underneath it.
+ */
+import { shot } from '../../lib/scene';
+
+interface Props {
+  /** The title, line by line. */
+  lines: string[];
+  /** Its Japanese name, set after the last line. */
+  ja: string;
+  id: string;
+  as?: 'h1' | 'h2';
+}
+
+const { lines, ja, id, as: Title = 'h2' } = Astro.props;
+const first = Title === 'h1';
+const wide = shot('beyond', 'wide');
+const tall = shot('beyond-tall', 'tall', 'beyond');
+const upright = '(max-aspect-ratio: 1/1), (max-width: 47.99rem)';
+---
+
+<div class="overlook">
+  <picture class="overlook__scene">
+    <source media={upright} type="image/avif" srcset={tall.avif} />
+    <source media={upright} type="image/webp" srcset={tall.webp} />
+    <source type="image/avif" srcset={wide.avif} />
+    <img
+      src={wide.webp}
+      width={wide.width}
+      height={wide.height}
+      alt="The view out through the breach: one person in a cloak stands at the broken edge, with hills and a snow-topped mountain in front of them."
+      loading={first ? 'eager' : 'lazy'}
+      fetchpriority={first ? 'high' : undefined}
+      decoding="async"
+    />
+  </picture>
+
+  <div class="overlook__text wrap">
+    <Title id={id} class="overlook__title display" data-reveal="rise">
+      {
+        lines.map((line, i) => (
+          <>
+            <span class="rise" style={`--line: ${i}`}>
+              <span>
+                {line}
+                {i === lines.length - 1 && (
+                  <span class="overlook__ja" lang="ja" aria-hidden="true">
+                    {ja}
+                  </span>
+                )}
+              </span>
+            </span>{' '}
+          </>
+        ))
+      }
+    </Title>
+    <slot />
+  </div>
+</div>
+
+<style>
+  .overlook {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    view-timeline-name: --overlook;
+  }
+
+  .overlook__scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+
+  /* The picture fills the section by its height; the offset keeps the right rim of the
+     opening just inside the screen, so the dark side always has room for the text. */
+  .overlook__scene img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: min(0px, max(100vw - 187.5svh, 97vw - 146.25svh)) 50%;
+    transform-origin: 72% 52%;
+  }
+
+  .overlook__scene::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(var(--void), transparent 26%, transparent 72%, var(--void));
+  }
+
+  /* Scrolling through is a few steps towards the light. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .overlook__scene img {
+        animation: approach linear both;
+        animation-timeline: --overlook;
+        animation-range: entry 0% contain 100%;
+      }
+    }
+  }
+
+  @keyframes approach {
+    to {
+      transform: scale(1.08);
+    }
+  }
+
+  .overlook__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: max(100svh, 46rem);
+    padding-block: var(--space-9);
+  }
+
+  .overlook__title {
+    font-size: clamp(3.25rem, 1.2rem + 7vw, 9rem);
+  }
+
+  .overlook__ja {
+    display: inline-block;
+    margin-left: 0.1em;
+    font-family: var(--type-jp);
+    font-size: 0.72em;
+    font-stretch: 100%;
+    color: var(--smoke);
+  }
+
+  /* ── Upright screens: the opening on top, the words on the wall below it ── */
+  @media (max-aspect-ratio: 1/1), (max-width: 47.99rem) {
+    .overlook {
+      --shot: min(140vw, 92svh);
+    }
+
+    .overlook__scene {
+      inset: 0 0 auto;
+      height: var(--shot);
+    }
+
+    .overlook__scene img {
+      object-position: 50% 0;
+      transform-origin: 52% 36%;
+    }
+
+    .overlook__scene::after {
+      background: linear-gradient(var(--void), transparent 16%, transparent 58%, var(--void) 98%);
+    }
+
+    .overlook__text {
+      justify-content: flex-start;
+      min-height: 0;
+      padding-top: calc(var(--shot) * 0.68);
+    }
+  }
+</style>
