@@ -1,14 +1,16 @@
 ---
 /**
- * 03 — The Arsenal (武器庫). The roadmap toward software backend engineering
- * in Japan (src/data/path.ts), laid out as an armoury: each area a rack, each
- * skill a piece of kit. Skills already used in real work are issued (red) and
- * link there; the rest are still to be issued. Nothing here claims a level
+ * The Arsenal (武器庫): the roadmap in src/data/path.ts as a wall of names, one
+ * rack per area. A skill already used in real work is lit and links to where;
+ * the rest stand in the dark until they are. Nothing here claims a level
  * unless a `status` is set.
+ *
+ * All of it reads without JavaScript. With it, the filter closes the wall up
+ * around the skills in use or in training.
  */
 import SectionHeader from '../ui/SectionHeader.astro';
 import { sectionById } from '../../data/sections';
-import { goal, path, type SkillStatus } from '../../data/path';
+import { path, type SkillStatus } from '../../data/path';
 import { getJourney, getWorks, journeyHref } from '../../lib/content';
 
 const section = sectionById('arsenal');
@@ -18,7 +20,7 @@ const monthYear = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'nume
 // Resolve `usedIn` ids to links, failing the build on a typo rather than shipping a broken claim.
 const refs = new Map<string, { label: string; href: string }>([
   ...works.map((w) => [w.id, { label: w.data.title, href: `/work/${w.id}/` }] as const),
-  ...journey.map((j) => [j.id, { label: `Journal, ${monthYear.format(j.data.date)}`, href: journeyHref(j) }] as const),
+  ...journey.map((j) => [j.id, { label: `Log, ${monthYear.format(j.data.date)}`, href: journeyHref(j) }] as const),
 ]);
 const resolve = (id: string) => {
   const ref = refs.get(id);
@@ -26,477 +28,316 @@ const resolve = (id: string) => {
   return ref;
 };
 
-const total = path.reduce((n, area) => n + area.skills.length, 0);
-const inWork = path.reduce((n, area) => n + area.skills.filter((s) => s.usedIn?.length).length, 0);
+const skills = path.flatMap((area) => area.skills);
+const inUse = skills.filter((s) => s.usedIn?.length).length;
+const filters = [
+  { id: 'all', label: 'All', count: skills.length },
+  { id: 'use', label: 'In use', count: inUse },
+  { id: 'training', label: 'In training', count: skills.length - inUse },
+];
 const statusLabel: Record<SkillStatus, string> = { comfortable: 'Comfortable', learning: 'Learning' };
-const usesStatus = path.some((area) => area.skills.some((s) => s.status));
 ---
 
 <section
   id={section.id}
-  class="path wrap"
+  class="arsenal wrap"
   data-tone="ink"
   data-sector
-  data-sector-no={section.no}
   data-sector-ja={section.ja}
   data-sector-title={section.title}
   aria-labelledby="arsenal-title"
 >
   <SectionHeader
     id="arsenal"
-    brief="What I carry, and what I’m training toward. When a skill is already in use in my work, it links to where."
+    brief="What I carry, and what I’m training toward. A lit skill is already in use in my work, and links to where."
   />
 
-  <div class="path__grid grid">
-    <aside class="path__aside">
-      <p class="path__motto tate" lang="ja">{goal.motto.ja}</p>
-      <div class="path__aside-text">
-        <p class="meta path__motto-en">Keizoku wa chikara nari · {goal.motto.en}</p>
-        <p class="meta path__goal-label">The goal</p>
-        <p class="path__goal">{goal.title}</p>
-        <dl class="path__count">
-          <div><dt class="meta">Racks</dt><dd>{path.length}</dd></div>
-          <div><dt class="meta">Skills</dt><dd>{total}</dd></div>
-          <div><dt class="meta">Issued in the field</dt><dd>{inWork}</dd></div>
-        </dl>
-        <p class="path__key">
-          <span class="path__mark path__mark--used" aria-hidden="true"></span> Used in a project, linked
-          <br />
-          <span class="path__mark" aria-hidden="true"></span> Still in training
-          {usesStatus && <><br /><span class="path__status">Learning</span> marks what I’m working on now</>}
-        </p>
-      </div>
-    </aside>
-
-    <ol class="path__areas">
+  <div class="wallof" data-arsenal>
+    <div class="wallof__filter" role="group" aria-label="Show skills">
       {
-        path.map((area, i) => (
-          <li class="area" data-reveal="fade">
-            <h3 class="area__title">
-              <span class="area__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-              <span class="area__name">
-                {area.title}
-                {area.ja && (
-                  <span class="area__ja" lang="ja">
-                    {area.ja}
-                  </span>
-                )}
-              </span>
-            </h3>
-            <p class="area__note meta">{area.note}</p>
+        filters.map((f, i) => (
+          <button type="button" data-filter={f.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+            {f.label} <span>{f.count}</span>
+          </button>
+        ))
+      }
+    </div>
 
-            {area.ladder && (
-              <ol class="ladder" aria-label={`${area.ladder.label} levels, aiming for ${area.ladder.target}`}>
-                {area.ladder.steps.map((step) => (
-                  <li class:list={['ladder__step', { 'is-target': step === area.ladder?.target, 'is-current': step === area.ladder?.current }]}>
-                    <span>{step}</span>
-                    {step === area.ladder?.current ? (
-                      <span class="ladder__tag meta">Now</span>
-                    ) : (
-                      step === area.ladder?.target && <span class="ladder__tag meta">Target</span>
+    <ol class="wallof__racks">
+      {
+        path.map((area) => (
+          <li class="rack" data-rack>
+            <div class="rack__head">
+              <h3 class="rack__title">
+                {area.title}
+                {area.ja && <span class="rack__ja" lang="ja">{area.ja}</span>}
+              </h3>
+              <p class="rack__note">{area.note}</p>
+            </div>
+
+            <ul class="rack__skills">
+              {area.skills.map((skill) => {
+                const used = skill.usedIn?.map(resolve) ?? [];
+                return (
+                  <li class:list={['skill', { 'is-lit': used.length }]} data-skill={used.length ? 'use' : 'training'}>
+                    <span class="skill__name">{skill.name}</span>
+                    {(used.length > 0 || skill.status) && (
+                      <span class="skill__where">
+                        {skill.status && <span class="skill__status">{statusLabel[skill.status]}</span>}
+                        {used.length > 0 && <span class="vh">used in </span>}
+                        {used.map((ref) => (
+                          <a href={ref.href}>{ref.label}</a>
+                        ))}
+                      </span>
                     )}
                   </li>
-                ))}
-              </ol>
-            )}
-
-            <ul class="area__skills">
-              {area.skills.map((skill) => (
-                <li class:list={['skill', { 'skill--used': skill.usedIn?.length }]}>
-                  <span class="path__mark" aria-hidden="true" />
-                  <span class="skill__text">
-                    <span class="skill__name">{skill.name}</span>
-                    {skill.status && <span class="path__status">{statusLabel[skill.status]}</span>}
-                  </span>
-                  {skill.usedIn?.length ? (
-                    <span class="skill__used">
-                      <span class="vh">Used in </span>
-                      {skill.usedIn.map(resolve).map((ref, j, all) => (
-                        <>
-                          <a href={ref.href}>{ref.label}</a>
-                          {j < all.length - 1 && <span aria-hidden="true">, </span>}
-                        </>
-                      ))}
-                    </span>
-                  ) : null}
+                );
+              })}
+              {area.ladder && (
+                <li class="skill skill--ladder" data-skill="training">
+                  <span class="skill__name">{area.ladder.label}</span>
+                  <ol class="ladder" aria-label={`${area.ladder.label} levels`}>
+                    {area.ladder.steps.map((step) => {
+                      const now = step === area.ladder?.current;
+                      const target = step === area.ladder?.target;
+                      return (
+                        <li class:list={{ 'is-now': now, 'is-target': target }}>
+                          {step}
+                          {(now || target) && <span class="ladder__tag">{now ? 'now' : 'target'}</span>}
+                        </li>
+                      );
+                    })}
+                  </ol>
                 </li>
-              ))}
+              )}
             </ul>
           </li>
         ))
       }
     </ol>
+    <p class="vh" aria-live="polite" data-filter-status></p>
   </div>
 </section>
 
+<script>
+  import { reducedMotion } from '../../scripts/env';
+
+  /** The filter hides what doesn't match; whatever stays glides to its new place. */
+  document.querySelectorAll<HTMLElement>('[data-arsenal]').forEach((wall) => {
+    const buttons = [...wall.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const skills = [...wall.querySelectorAll<HTMLElement>('[data-skill]')];
+    const racks = [...wall.querySelectorAll<HTMLElement>('[data-rack]')];
+    const heads = racks.map((rack) => rack.querySelector<HTMLElement>('.rack__head')!);
+    const status = wall.querySelector<HTMLElement>('[data-filter-status]');
+
+    const apply = (filter: string) => {
+      const moving = [...skills, ...heads];
+      const before = new Map(moving.filter((el) => el.offsetParent).map((el) => [el, el.getBoundingClientRect()]));
+
+      for (const skill of skills) skill.hidden = filter !== 'all' && skill.dataset.skill !== filter;
+      for (const rack of racks) rack.hidden = !rack.querySelector('[data-skill]:not([hidden])');
+      if (reducedMotion.matches) return;
+
+      for (const el of moving) {
+        if (!el.offsetParent) continue;
+        const from = before.get(el);
+        const to = el.getBoundingClientRect();
+        const keyframes = from
+          ? [{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: 'none' }]
+          : [{ opacity: 0 }, { opacity: 1 }];
+        // Only what is on screen before or after needs to move.
+        if (Math.min(from?.top ?? to.top, to.top) > innerHeight) continue;
+        el.animate(keyframes, { duration: 700, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+      }
+    };
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
+        apply(button.dataset.filter ?? 'all');
+        if (status) status.textContent = `Showing ${skills.filter((s) => !s.hidden && !s.classList.contains('skill--ladder')).length} skills.`;
+      });
+    }
+  });
+</script>
+
 <style>
-  .path {
-    padding-block: var(--space-section) 0;
+  .arsenal {
+    padding-block: var(--space-section);
   }
 
-  .path__grid {
-    align-items: start;
-    row-gap: var(--space-7);
+  /* ── Filter ───────────────────────────────────────── */
+  .wallof__filter {
+    display: none;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-bottom: clamp(2.5rem, 1.5rem + 3vw, 4.5rem);
   }
 
-  /* ── The goal, set beside the road ───────────────── */
-  .path__aside {
-    grid-column: 1 / span 3;
-    position: sticky;
-    top: calc(var(--masthead-h) + var(--space-5));
+  :global(.js) .wallof__filter {
     display: flex;
-    gap: var(--space-4);
   }
 
-  .path__motto {
-    font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.4rem);
-    color: var(--bone);
-    letter-spacing: 0.12em;
-    padding: 0.5rem 0.35rem;
-    border: 1px solid var(--red);
-  }
-
-  .path__aside-text {
-    display: grid;
-    gap: var(--space-3);
-    align-content: start;
-  }
-
-  .path__motto-en {
-    color: var(--color-text);
-  }
-
-  .path__goal-label {
-    margin-top: var(--space-4);
-  }
-
-  .path__goal {
-    font-family: var(--type-display);
-    font-size: clamp(1.6rem, 1.2rem + 1.2vw, 2.4rem);
-    font-weight: 800;
-    font-stretch: 62%;
-    line-height: 1;
-    text-transform: uppercase;
-  }
-
-  .path__count {
-    display: grid;
-    gap: var(--space-2);
-    margin-top: var(--space-4);
-    padding-top: var(--space-3);
-    border-top: var(--panel-border) solid var(--color-rule-strong);
-  }
-
-  .path__count div {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--space-3);
-  }
-
-  .path__count dd {
-    margin: 0;
-    font-family: var(--type-mono);
-    font-size: 1.25rem;
-    line-height: 1;
-    color: var(--red-light);
-  }
-
-  .path__key {
-    margin-top: var(--space-3);
+  .wallof__filter button {
+    min-height: 2.875rem;
+    padding-inline: 1.1rem;
     font-size: var(--text-s);
-    line-height: 1.9;
-    color: var(--color-text-muted);
+    font-weight: 600;
+    background: var(--stone);
+    color: var(--gray);
+    transition:
+      background-color var(--dur-1) linear,
+      color var(--dur-1) linear;
   }
 
-  /* Markers: a filled gold diamond where the skill is proven in work, a hairline where it's ahead */
-  .path__mark {
-    display: inline-block;
-    flex: none;
-    width: 0.5rem;
-    height: 0.5rem;
-    margin-right: 0.35rem;
-    border: 1px solid var(--color-text-muted);
-    transform: rotate(45deg) translateY(-0.1rem);
+  .wallof__filter span {
+    margin-left: 0.3rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
   }
 
-  .path__mark--used,
-  .skill--used .path__mark {
-    background: var(--red);
-    border-color: var(--red);
-  }
-
-  .path__status {
-    display: inline-block;
-    margin-left: var(--space-2);
-    padding: 0 0.35rem;
-    border: 1px solid currentColor;
-    font-family: var(--type-mono);
-    font-size: 0.625rem;
-    letter-spacing: var(--tracking-meta);
-    text-transform: uppercase;
-    color: var(--color-accent-text);
-    vertical-align: 0.15em;
-  }
-
-  /* ── The areas ───────────────────────────────────── */
-  .path__areas {
-    grid-column: 5 / -1;
-    columns: 2;
-    column-gap: calc(var(--gutter) * 2.5);
-  }
-
-  .area {
-    break-inside: avoid;
-    margin-bottom: var(--space-8);
-  }
-
-  .area__title {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-3);
-    padding-bottom: var(--space-2);
-    border-bottom: var(--panel-border) solid var(--color-rule-strong);
-  }
-
-  .area__n {
-    font-family: var(--type-mono);
-    font-size: 0.8125rem;
-    line-height: 1;
-    padding: 0.3rem 0.4rem;
-    background: var(--red);
-    color: var(--bone);
-    align-self: center;
-  }
-
-  .area__name {
-    font-family: var(--type-display);
-    font-size: 1.6rem;
-    font-weight: 800;
-    font-stretch: 62%;
-    line-height: 1.1;
-    text-transform: uppercase;
-    letter-spacing: 0.01em;
-  }
-
-  .area__ja {
-    margin-left: var(--space-2);
-    font-family: var(--type-jp);
-    font-weight: 700;
-    font-size: 0.7em;
-    color: var(--color-text-muted);
-  }
-
-  .area__note {
-    margin-top: var(--space-2);
-  }
-
-  .area__skills {
-    margin-top: var(--space-3);
-  }
-
-  .skill {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    padding-block: 0.4rem;
-    border-bottom: 1px solid var(--color-rule);
-  }
-
-  .skill__text {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .skill__name {
-    font-size: var(--text-base);
-  }
-
-
-  .skill__used {
-    flex: none;
-    max-width: 45%;
-    text-align: right;
-    font-family: var(--type-mono);
-    font-size: 0.75rem;
-    line-height: 1.5;
-  }
-
-  .skill__used a {
-    text-decoration: underline;
-    text-decoration-color: var(--color-rule);
-    text-underline-offset: 0.2em;
+  .wallof__filter button[aria-pressed='true'] {
+    background: var(--bone);
+    color: var(--black);
   }
 
   @media (hover: hover) {
-    .skill__used a:hover {
-      color: var(--color-accent-text);
+    .wallof__filter button:not([aria-pressed='true']):hover {
+      background: var(--stone-2);
+      color: var(--bone);
+    }
+  }
+
+  /* ── Racks ────────────────────────────────────────── */
+  .wallof__racks {
+    display: grid;
+    gap: clamp(2.25rem, 1.4rem + 2.4vw, 4rem);
+  }
+
+  .rack {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    column-gap: var(--gutter);
+    row-gap: var(--space-3);
+  }
+
+  .rack[hidden],
+  .skill[hidden] {
+    display: none;
+  }
+
+  .rack__head {
+    padding-top: 0.35rem;
+  }
+
+  .rack__title {
+    font-size: var(--text-m);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .rack__ja {
+    margin-left: 0.4em;
+    font-family: var(--type-jp);
+    font-size: 0.86em;
+    color: var(--gray);
+  }
+
+  .rack__note {
+    margin-top: 0.15rem;
+    max-width: 16rem;
+    font-size: var(--text-s);
+    line-height: 1.45;
+    color: var(--gray);
+  }
+
+  .rack__skills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3rem clamp(1.25rem, 0.8rem + 1.4vw, 2.5rem);
+  }
+
+  /* ── Skills: in the dark until they are in use ────── */
+  .skill {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.75rem;
+  }
+
+  .skill__name {
+    font-family: var(--type-display);
+    font-size: clamp(1.75rem, 1.2rem + 2.1vw, 3.375rem);
+    font-stretch: 62%;
+    font-weight: 800;
+    line-height: 1.08;
+    text-transform: uppercase;
+    color: #77716a;
+  }
+
+  .skill.is-lit .skill__name {
+    color: var(--bone);
+  }
+
+  .skill__where {
+    display: inline-flex;
+    gap: 0.65rem;
+    font-size: var(--text-s);
+    font-weight: 500;
+  }
+
+  .skill__where a {
+    padding-block: 0.45rem;
+    margin-block: -0.45rem;
+    color: var(--beige);
+    text-decoration: underline;
+    text-decoration-color: rgb(184 171 144 / 0.4);
+    text-underline-offset: 0.22em;
+    transition:
+      color var(--dur-1) linear,
+      text-decoration-color var(--dur-1) linear;
+  }
+
+  .skill__status {
+    color: var(--red-light);
+  }
+
+  @media (hover: hover) {
+    .skill__where a:hover {
+      color: var(--red-light);
       text-decoration-color: currentColor;
     }
   }
 
-  /* ── Level ladder (JLPT) ─────────────────────────── */
+  /* ── JLPT levels ──────────────────────────────────── */
   .ladder {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--space-2);
-    margin-top: var(--space-4);
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-size: var(--text-m);
+    font-weight: 600;
+    color: var(--gray);
   }
 
-  .ladder__step {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 3.5rem;
-    border: 1.5px solid var(--color-rule-strong);
-    font-family: var(--type-display);
-    font-size: 1.15rem;
-    font-stretch: 80%;
-  }
-
-  .ladder__step:nth-child(1) {
-    height: 2.25rem;
-  }
-
-  .ladder__step:nth-child(2) {
-    height: 3rem;
-  }
-
-  .ladder__step:nth-child(3) {
-    height: 3.75rem;
-  }
-
-  .ladder__step.is-target {
-    border-color: var(--red);
-    color: var(--red-light);
-  }
-
-  .ladder__step.is-current {
-    background: var(--black);
+  .ladder .is-now,
+  .ladder .is-target {
     color: var(--bone);
   }
 
   .ladder__tag {
-    position: absolute;
-    left: calc(100% + var(--space-2));
-    bottom: 0.2rem;
-    color: var(--color-accent-text);
+    margin-left: 0.2rem;
+    font-size: var(--text-s);
+    color: var(--red-light);
   }
 
   @media (max-width: 63.99rem) {
-    .path__aside,
-    .path__areas {
-      grid-column: 1 / -1;
+    .rack {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .path__aside {
-      position: static;
-    }
-  }
-
-  /* ── Phones: the road as wrapping tags, not sixty rows ── */
-  @media (max-width: 47.99rem) {
-    .path__aside {
-      flex-direction: column;
-      gap: var(--space-3);
-    }
-
-    .path__motto {
-      writing-mode: horizontal-tb;
-      font-size: 1.75rem;
-      letter-spacing: 0.04em;
-    }
-
-    .path__goal-label {
-      margin-top: var(--space-2);
-    }
-
-    .path__count {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-3);
-    }
-
-    .path__count div {
-      flex-direction: column-reverse;
-      align-items: flex-start;
-      justify-content: flex-end;
-      gap: var(--space-1);
-    }
-
-    .path__count dd {
-      font-size: 1.9rem;
-    }
-
-    .path__key {
-      line-height: 1.7;
-    }
-
-    .path__areas {
-      columns: 1;
-    }
-
-    .area {
-      margin-bottom: var(--space-6);
-    }
-
-    .area__note {
-      display: none;
-    }
-
-    .area__skills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-2);
-      margin-top: var(--space-4);
-    }
-
-    .skill {
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.15rem var(--space-2);
-      padding: 0.35rem 0.6rem;
-      border: 1px solid var(--color-rule);
-      border-bottom: 1px solid var(--color-rule);
-      background: rgb(232 225 210 / 0.03);
-    }
-
-    .skill--used {
-      border-color: var(--color-rule-strong);
-      background: var(--stone);
-    }
-
-    .skill .path__mark {
-      margin-right: 0;
-      transform: rotate(45deg);
-    }
-
-    .skill__text {
-      flex: none;
-    }
-
-    .skill__name {
-      font-size: var(--text-s);
-    }
-
-    .skill__used {
-      flex: none;
+    .rack__note {
       max-width: none;
-      padding-left: var(--space-2);
-      border-left: 1px solid var(--color-rule);
-      text-align: left;
-      font-size: 0.6875rem;
-    }
-
-    /* Generous tap area on the small project links */
-    .skill__used a {
-      display: inline-block;
-      padding-block: 0.35rem;
-      margin-block: -0.35rem;
-    }
-
-    .ladder {
-      margin-top: var(--space-4);
     }
   }
 </style>

@@ -26,7 +26,7 @@ const saved = [];
 for (let i = 0; i < count; i++) {
   await page.eval(`window.scrollTo({ top: ${start + i * height}, behavior: 'instant' })`);
   await sleep(motion ? 2200 : 700);
-  // A prefix ending in .png means "write exactly this file" (used for the share image).
+  // A prefix ending in .png means "write exactly this file".
   const file = resolve(prefix.endsWith('.png') ? prefix : `${prefix}-${i}.png`);
   writeFileSync(file, await page.screenshot());
   saved.push(file);

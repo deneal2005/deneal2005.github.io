@@ -1,14 +1,13 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
-// Japanese glyphs are subset at build time so the mincho face ships only the
-// characters the site actually uses. Any kana/kanji added under src/ is picked
-// up automatically on the next dev-server start or build.
+// Which Japanese characters the site uses. The Japanese face ships only these:
+// `npm run fonts` cuts the subset, and every build checks that it is still complete.
 const JAPANESE = /[　-〿぀-ヿ㐀-䶿一-鿿＀-￯]/gu;
 const SOURCE_EXTENSIONS = new Set(['.astro', '.md', '.mdx', '.ts', '.js', '.mjs']);
 
-/** @param {string} root */
-export function collectGlyphs(root) {
+/** @param {string[]} roots */
+export function collectGlyphs(...roots) {
   const glyphs = new Set();
 
   /** @param {string} dir */
@@ -22,6 +21,6 @@ export function collectGlyphs(root) {
     }
   };
 
-  walk(root);
+  roots.forEach(walk);
   return [...glyphs].sort().join('');
 }

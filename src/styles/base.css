@@ -136,10 +136,8 @@ html {
   padding: var(--space-3) var(--space-4);
   background: var(--black);
   color: var(--bone);
-  font-family: var(--type-mono);
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-meta);
-  text-transform: uppercase;
+  font-size: var(--text-s);
+  font-weight: 600;
   transform: translateY(-200%);
   transition: transform var(--dur-2) var(--ease-out);
 }
@@ -189,22 +187,21 @@ html {
 }
 
 /* ── Type primitives ────────────────────────────────────── */
+
+/* Small supporting text: dates, captions, notes */
 .meta {
-  font-family: var(--type-mono);
-  font-size: var(--text-xs);
-  font-weight: 400;
+  font-size: var(--text-s);
   line-height: 1.5;
-  letter-spacing: var(--tracking-meta);
-  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
 .display {
   font-family: var(--type-display);
   font-stretch: var(--stretch-condensed);
-  font-weight: 800;
+  font-weight: 900;
   line-height: var(--leading-tight);
-  letter-spacing: -0.005em;
+  letter-spacing: 0;
+  text-transform: uppercase;
 }
 
 /* Japanese set as signage: gothic, heavy, tracked */
@@ -223,13 +220,17 @@ html {
   letter-spacing: -0.005em;
 }
 
-/* 縦書き: vertical Japanese setting */
-.tate {
-  writing-mode: vertical-rl;
+/* A seal: Japanese on a red plate. Marks sectors and warnings, nothing else. */
+.seal {
+  display: inline-block;
+  padding: 0.24em 0.34em 0.28em 0.4em;
+  background: var(--red);
+  color: var(--bone);
   font-family: var(--type-jp);
   font-weight: 900;
   line-height: 1;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 
 /* ── Links & buttons ────────────────────────────────────── */
@@ -249,18 +250,15 @@ html {
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 2.75rem;
-  padding: var(--space-2) var(--space-4);
+  gap: 0.7rem;
+  min-height: 2.875rem;
+  padding: 0.6rem 1.2rem;
   border: 1px solid var(--color-rule-strong);
   border-radius: 0;
-  font-family: var(--type-mono);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: var(--tracking-meta);
-  text-transform: uppercase;
+  font-size: var(--text-s);
+  font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
-  backdrop-filter: blur(6px);
   transition:
     background-color var(--dur-2) var(--ease-out),
     border-color var(--dur-2) var(--ease-out),
@@ -306,16 +304,22 @@ html {
   }
 }
 
-.btn .arrow {
-  width: 1rem;
-  height: 0.6rem;
+.btn .icon {
+  width: 1.05rem;
+  height: 1.05rem;
 }
 
-.arrow {
-  display: inline-block;
-  width: 1.1em;
-  height: 0.7em;
+/* ── Icons ──────────────────────────────────────────────── */
+.icon {
   flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Arrows grow with the text beside them */
+.arrow {
+  width: 0.95em;
+  height: 0.95em;
   transition: transform var(--dur-2) var(--ease-out);
 }
 
@@ -372,23 +376,13 @@ html {
 }
 
 .longform h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
   margin-top: var(--space-8);
-  font-family: var(--type-mono);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: var(--tracking-meta);
-  text-transform: uppercase;
+  font-family: var(--type-display);
+  font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.3rem);
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 1.05;
   scroll-margin-top: calc(var(--masthead-h) + var(--space-5));
-}
-
-.longform h2::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--color-rule);
 }
 
 .longform > h2:first-child {
@@ -417,14 +411,9 @@ html {
   margin-top: var(--space-2);
 }
 
-.longform h2 + p {
-  font-size: var(--text-m);
-  line-height: 1.45;
-}
-
 .longform em {
   font-style: normal;
-  color: var(--color-accent-text);
+  font-weight: 650;
 }
 
 .longform a {

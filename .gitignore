@@ -34,5 +34,7 @@ public/media/*
 !public/media/portrait.jpg
 !public/media/reel-720.mp4
 !public/media/reel-480.mp4
+!public/media/reel-720-av1.mp4
+!public/media/reel-480-av1.mp4
 !public/media/reel-poster.jpg
 !public/media/theme.mp3

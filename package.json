@@ -2,7 +2,7 @@
   "name": "delin-portfolio",
   "version": "2.0.0",
   "private": true,
-  "description": "Delin Thangjam’s portfolio, set as a manga volume. Astro 7, no client framework.",
+  "description": "Delin Thangjam’s portfolio: a wall, a titan and six sectors. Astro 7, no client framework.",
   "type": "module",
   "engines": {
     "node": ">=22.12.0"
@@ -14,8 +14,10 @@
     "check": "astro check",
     "qa": "node scripts/qa.mjs",
     "shot": "node scripts/capture.mjs",
-    "og": "node scripts/capture.mjs http://localhost:4321/ public/og.png 1200 630 1",
+    "share": "node scripts/share.mjs",
     "icons": "node scripts/icons.mjs",
+    "fonts": "node scripts/fonts.mjs",
+    "art": "node scripts/art/render.mjs",
     "astro": "astro"
   },
   "dependencies": {
@@ -26,7 +28,9 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@types/node": "^26.6.4",
+    "axe-core": "^4.14.1",
     "sharp": "^0.35.5",
+    "subset-font": "^2.10.0",
     "typescript": "^6.0.3"
   },
   "allowScripts": {

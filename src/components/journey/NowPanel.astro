@@ -1,8 +1,8 @@
 ---
 /**
- * 今 Currently. Hand-written fields from src/data/now.ts, plus the latest
- * push to a project's public repository, when the build could reach GitHub.
- * Empty fields are hidden.
+ * Currently. Hand-written fields from src/data/now.ts, plus the latest push to a
+ * project's public repository when the build could reach GitHub. Empty fields are
+ * hidden.
  */
 import { now, type NowItem } from '../../data/now';
 import { formatDate, getWorks } from '../../lib/content';
@@ -28,145 +28,99 @@ const rows: { label: string; items: NowItem[] }[] = [
 ---
 
 <aside class="now" aria-labelledby="now-title">
-  <div class="now__head">
-    <p class="now__ja" lang="ja" aria-hidden="true">今</p>
-    <div>
-      <Heading class="now__title" id="now-title">Currently</Heading>
-      <p class="meta">Updated by hand · <time datetime={now.updated}>{formatDate(now.updated)}</time></p>
-    </div>
-  </div>
+  <Heading class="now__title" id="now-title">Currently</Heading>
 
   <dl class="now__rows">
     {
       rows.map((row) => (
-        <div class="now__row">
-          <dt class="meta">{row.label}</dt>
-          <dd>
-            <ul>
-              {row.items.map((item) => (
-                <li>{item.href ? <a class="now__link" href={item.href}>{item.text}</a> : item.text}</li>
-              ))}
-            </ul>
-          </dd>
+        <div>
+          <dt>{row.label}</dt>
+          {row.items.map((item) => (
+            <dd>{item.href && item.href !== '/' ? <a class="now__link" href={item.href}>{item.text}</a> : item.text}</dd>
+          ))}
         </div>
       ))
     }
     {
       now.goal && (
-        <div class="now__row">
-          <dt class="meta">Goal</dt>
+        <div>
+          <dt>Goal</dt>
           <dd>{now.goal}</dd>
         </div>
       )
     }
     {
       latest && (
-        <div class="now__row now__row--auto">
-          <dt class="meta">Last pushed</dt>
+        <div>
+          <dt>Last pushed</dt>
           <dd>
             <a class="now__link" href={latest.url} target="_blank" rel="noopener">
               {latest.name}
-            </a>
+              <span class="vh">on GitHub (opens in a new tab)</span>
+            </a>{' '}
             <span class="now__when">
-              {' '}
-              on GitHub, <time datetime={latest.pushedAt}>{formatDate(latest.pushedAt)}</time>
+              on <time datetime={latest.pushedAt}>{formatDate(latest.pushedAt)}</time>
             </span>
           </dd>
         </div>
       )
     }
   </dl>
+  <p class="now__updated">Updated by hand on <time datetime={now.updated}>{formatDate(now.updated)}</time></p>
 </aside>
 
 <style>
-  .now {
-    position: relative;
-    padding: clamp(1.25rem, 2.5vw, 2rem);
-    border: var(--panel-border) solid var(--color-rule-strong);
-    background: var(--stone);
-  }
-
-  .now__head {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-    padding-bottom: var(--space-4);
-    border-bottom: 1px solid var(--color-rule);
-  }
-
-  .now__ja {
-    display: grid;
-    place-items: center;
-    width: 3.25rem;
-    height: 3.25rem;
-    flex: none;
-    background: var(--red);
-    color: var(--bone);
-    font-family: var(--type-jp);
-    font-weight: 800;
-    font-size: 1.9rem;
-    line-height: 1;
-    transform: rotate(-3deg);
-  }
-
   .now__title {
     font-family: var(--type-display);
-    font-size: clamp(1.75rem, 1.4rem + 1vw, 2.4rem);
-    font-style: normal;
+    font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.3rem);
+    font-stretch: 75%;
     font-weight: 800;
-    font-stretch: 80%;
-    line-height: 1;
+    line-height: 1.05;
   }
 
   .now__rows {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-5);
     margin-top: var(--space-5);
   }
 
-  .now__row {
-    display: grid;
-    grid-template-columns: 7.5rem minmax(0, 1fr);
-    gap: var(--space-3);
-    align-items: baseline;
+  .now__rows dt {
+    font-size: var(--text-s);
+    color: var(--color-text-muted);
   }
 
-  .now__row dd {
-    margin: 0;
-    font-family: var(--type-display);
+  .now__rows dd {
+    margin: 0.1rem 0 0;
     font-size: var(--text-m);
-    font-stretch: 85%;
-    line-height: 1.25;
-  }
-
-  .now__row ul {
-    display: grid;
-    gap: var(--space-1);
+    font-weight: 600;
+    line-height: 1.3;
+    text-wrap: balance;
   }
 
   .now__link {
     text-decoration: underline;
-    text-decoration-color: var(--color-rule);
-    text-underline-offset: 0.18em;
+    text-decoration-color: var(--color-rule-strong);
+    text-underline-offset: 0.2em;
+    transition:
+      color var(--dur-1) linear,
+      text-decoration-color var(--dur-1) linear;
   }
 
-  .now__when {
-    font-family: var(--type-sans);
+  .now__when,
+  .now__updated {
     font-size: var(--text-s);
+    font-weight: 400;
     color: var(--color-text-muted);
+  }
+
+  .now__updated {
+    margin-top: var(--space-5);
   }
 
   @media (hover: hover) {
     .now__link:hover {
       color: var(--color-accent-text);
       text-decoration-color: currentColor;
-    }
-  }
-
-  @media (max-width: 30rem) {
-    .now__row {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-1);
     }
   }
 </style>

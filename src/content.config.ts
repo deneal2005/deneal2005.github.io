@@ -20,8 +20,6 @@ const work = defineCollection({
     z.object({
       order: z.number().int().positive(),
       title: z.string(),
-      /** How the title breaks across lines in the exhibition spread. */
-      titleLines: z.array(z.string()).min(1),
       /** What it is, in one line. */
       summary: z.string(),
       kind: z.string(),
@@ -36,7 +34,6 @@ const work = defineCollection({
         .default({ other: [] }),
       plate: z.enum(PLATES),
       alt: z.string(),
-      detailAlt: z.string(),
       /** Real screenshots, stored next to the entry in src/assets/work/. Shown on the case study. */
       screens: z.array(z.object({ src: image(), alt: z.string(), caption: z.string().optional() })).default([]),
     }),

@@ -1,0 +1,192 @@
+/*
+ * Diagrams in the project reports: filled plates are things we run, outlined ones
+ * are somebody else's, and every arrow says what travels along it. They lie down
+ * when the figure is wide and stand up when it is narrow; the figure's own width
+ * decides, not the screen's.
+ */
+.fig {
+  margin-top: var(--space-6);
+}
+
+.fig__plate {
+  container: fig / inline-size;
+  padding: clamp(1.25rem, 0.6rem + 2.4vw, 2.75rem);
+  background: var(--char);
+}
+
+.fig__caption {
+  max-width: 40rem;
+  margin-top: var(--space-3);
+  font-size: var(--text-s);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.fig__flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.node {
+  display: grid;
+  align-content: center;
+  gap: 0.2rem;
+  padding: 0.85rem 1.1rem 0.95rem;
+  background: var(--stone);
+  font-size: var(--text-s);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.node--theirs {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--color-rule-strong);
+}
+
+.node strong {
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--color-text);
+}
+
+/* An arrow with its label. Standing: arrow left, label right. */
+.wire {
+  position: relative;
+  display: grid;
+  grid-template-columns: 11px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.75rem;
+  min-height: 3.25rem;
+  padding-block: 0.3rem;
+  padding-left: 1.1rem;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  color: var(--gray);
+}
+
+.wire::before {
+  content: '';
+  align-self: stretch;
+  background: currentColor;
+  clip-path: polygon(4.75px 0, 6.25px 0, 6.25px calc(100% - 9px), 11px calc(100% - 9px), 5.5px 100%, 0 calc(100% - 9px), 4.75px calc(100% - 9px));
+}
+
+.wire--both::before {
+  clip-path: polygon(
+    5.5px 0, 11px 9px, 6.25px 9px, 6.25px calc(100% - 9px), 11px calc(100% - 9px), 5.5px 100%,
+    0 calc(100% - 9px), 4.75px calc(100% - 9px), 4.75px 9px, 0 9px
+  );
+}
+
+.wire--back::before {
+  clip-path: polygon(5.5px 0, 11px 9px, 6.25px 9px, 6.25px 100%, 4.75px 100%, 4.75px 9px, 0 9px);
+}
+
+/* Lying down: label above, arrow below */
+@container fig (min-width: 46rem) {
+  .wire {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    row-gap: 0.4rem;
+    min-height: 0;
+    padding: 0 0.6rem;
+    text-align: center;
+  }
+
+  /* The arrow stays on the middle of the row, whatever the label's length */
+  .wire span {
+    position: absolute;
+    inset: auto 0.6rem calc(50% + 0.6rem);
+  }
+
+  .wire::before {
+    height: 11px;
+    clip-path: polygon(0 4.75px, calc(100% - 9px) 4.75px, calc(100% - 9px) 0, 100% 5.5px, calc(100% - 9px) 11px, calc(100% - 9px) 6.25px, 0 6.25px);
+  }
+
+  .wire--both::before {
+    clip-path: polygon(
+      0 5.5px, 9px 0, 9px 4.75px, calc(100% - 9px) 4.75px, calc(100% - 9px) 0, 100% 5.5px,
+      calc(100% - 9px) 11px, calc(100% - 9px) 6.25px, 9px 6.25px, 9px 11px
+    );
+  }
+
+  .wire--back::before {
+    clip-path: polygon(0 5.5px, 9px 0, 9px 4.75px, 100% 4.75px, 100% 6.25px, 9px 6.25px, 9px 11px);
+  }
+}
+
+/*
+ * One node that reaches several: each wire and its target are a .branch. Lying
+ * down they are rows of the grid; standing up they hang off a shared rail, so
+ * three neighbours never read as a chain.
+ */
+@container fig (min-width: 46rem) {
+  .branch {
+    display: contents;
+  }
+}
+
+@container fig (max-width: 45.99rem) {
+  .branch {
+    --rail: 1.5px;
+    position: relative;
+    padding: 0.85rem 0 0 3.5rem;
+  }
+
+  .branch .wire {
+    display: block;
+    min-height: 0;
+    padding: 0 0 0.35rem;
+  }
+
+  .branch .wire::before {
+    display: none;
+  }
+
+  .branch .node {
+    position: relative;
+  }
+
+  .branch .node::before,
+  .branch .node::after,
+  .branch:has(+ .branch)::before {
+    content: '';
+    position: absolute;
+    background: var(--wire, var(--gray));
+  }
+
+  /* the arrow into the node */
+  .branch .node::before {
+    top: calc(50% - 5.5px);
+    right: calc(100% + 0.35rem);
+    width: 2.05rem;
+    height: 11px;
+    clip-path: polygon(0 4.75px, calc(100% - 9px) 4.75px, calc(100% - 9px) 0, 100% 5.5px, calc(100% - 9px) 11px, calc(100% - 9px) 6.25px, 0 6.25px);
+  }
+
+  .branch:has(.wire--back) .node::before {
+    clip-path: polygon(0 5.5px, 9px 0, 9px 4.75px, 100% 4.75px, 100% 6.25px, 9px 6.25px, 9px 11px);
+  }
+
+  .branch:has(.wire--both) .node::before {
+    clip-path: polygon(
+      0 5.5px, 9px 0, 9px 4.75px, calc(100% - 9px) 4.75px, calc(100% - 9px) 0, 100% 5.5px,
+      calc(100% - 9px) 11px, calc(100% - 9px) 6.25px, 9px 6.25px, 9px 11px
+    );
+  }
+
+  /* the rail down to it */
+  .branch .node::after {
+    top: -2.3rem;
+    right: calc(100% + 2.4rem - var(--rail));
+    bottom: 50%;
+    width: var(--rail);
+  }
+
+  .branch:has(+ .branch)::before {
+    inset: 0 auto 0 calc(3.5rem - 2.4rem);
+    width: var(--rail);
+  }
+}

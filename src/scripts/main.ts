@@ -1,6 +1,6 @@
 import { initChrome } from './chrome';
 import { initContents } from './contents';
-import { initDepth, initInvitation, initMagnetic } from './interactions';
+import { initInvitation, initMagnetic } from './interactions';
 import { initWall } from './wall';
 import { initReveals } from './reveal';
 import { initSound } from './sound';
@@ -20,6 +20,5 @@ initChrome();
 initContents();
 initWall();
 initSound();
-initDepth();
 initMagnetic();
 initInvitation();

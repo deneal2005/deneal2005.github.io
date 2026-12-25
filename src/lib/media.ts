@@ -12,8 +12,10 @@ import { join } from 'node:path';
  *   reel-720.mp4     the opening shot, desktop: H.264 at the source's 30fps, colour
  *                    grade baked in, no audio. It plays natively (never scrubbed).
  *   reel-480.mp4     the same for phones (optional, falls back to 720)
+ *   reel-*-av1.mp4   both again in 10-bit AV1, a third of the size, for browsers that
+ *                    decode it smoothly (optional; the ffmpeg command is in the README)
  *   reel-poster.jpg  first frame, shown until playback starts (optional)
- *   theme.mp3        opt-in soundtrack, off until the visitor turns it on (optional)
+ *   theme.mp3        soundtrack, on by default as far as browsers allow (optional)
  *   portrait.jpg     avatar for the dossier in The Soldier, used when profile.portrait
  *                    is empty (optional; square works best)
  */
@@ -24,6 +26,8 @@ export const reelMedia = has('reel-720.mp4')
   ? {
       hd: '/media/reel-720.mp4',
       sd: has('reel-480.mp4') ? '/media/reel-480.mp4' : '/media/reel-720.mp4',
+      hdAv1: has('reel-720-av1.mp4') ? '/media/reel-720-av1.mp4' : undefined,
+      sdAv1: has('reel-480-av1.mp4') ? '/media/reel-480-av1.mp4' : undefined,
       poster: has('reel-poster.jpg') ? '/media/reel-poster.jpg' : undefined,
     }
   : null;

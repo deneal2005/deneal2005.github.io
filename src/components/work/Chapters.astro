@@ -1,0 +1,41 @@
+---
+/**
+ * A report's Markdown, cut at its second-level headings so that a diagram can
+ * follow the chapter it belongs to (see figures/index.ts).
+ */
+import { figures } from './figures';
+
+interface Props {
+  /** File name of the project in src/content/work. */
+  project: string;
+}
+
+const { project } = Astro.props;
+const html: string = await Astro.slots.render('default');
+const chapters = html.split(/(?=<h2[\s>])/).map((part) => ({ part, id: part.match(/^<h2[^>]*\sid="([^"]+)"/)?.[1] }));
+const mine = figures[project] ?? {};
+
+for (const id of Object.keys(mine)) {
+  if (!chapters.some((chapter) => chapter.id === id)) {
+    throw new Error(`The diagram for "${id}" in src/components/work/figures/index.ts has no matching heading in src/content/work/${project}.md.`);
+  }
+}
+---
+
+{
+  chapters.map(({ part, id }) => {
+    const Figure = id ? mine[id] : undefined;
+    return (
+      <section class="chapter">
+        <div class="longform" set:html={part} />
+        {Figure && <Figure />}
+      </section>
+    );
+  })
+}
+
+<style>
+  .chapter + .chapter {
+    margin-top: clamp(4rem, 3rem + 4vw, 7rem);
+  }
+</style>

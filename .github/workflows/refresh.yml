@@ -1,0 +1,19 @@
+# Republishes every night, so the commit chart keeps up between pushes.
+#
+# GitHub pauses this one after 60 days without a commit. Nothing else depends on it:
+# pushing still publishes. Turn it back on under Actions > Nightly refresh.
+name: Nightly refresh
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    uses: ./.github/workflows/pages.yml

@@ -1,0 +1,15 @@
+---
+/** The plate a diagram is drawn on, with its caption. */
+import '../../../styles/figures.css';
+
+interface Props {
+  caption: string;
+}
+
+const { caption } = Astro.props;
+---
+
+<figure class="fig">
+  <div class="fig__plate"><slot /></div>
+  <figcaption class="fig__caption">{caption}</figcaption>
+</figure>

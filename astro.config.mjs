@@ -1,9 +1,15 @@
 // @ts-check
-import { defineConfig, envField, fontProviders } from 'astro/config';
+import { readFileSync } from 'node:fs';
+import { defineConfig, envField, fontProviders, sharpImageService } from 'astro/config';
 import { loadEnv } from 'vite';
 import { collectGlyphs } from './scripts/collect-glyphs.mjs';
 
 const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
+
+// Japanese text added since the subset was cut would fall back to another face, one character at a time.
+const cut = readFileSync(new URL('./src/assets/fonts/glyphs.txt', import.meta.url), 'utf8');
+const missing = [...collectGlyphs('./src')].filter((glyph) => !cut.includes(glyph));
+if (missing.length) throw new Error(`The Japanese font has no ${missing.join(' ')} yet. Run "npm run fonts" and commit the result.`);
 
 /** Latin subsets are self-hosted straight from the installed Fontsource packages. */
 const fontsource = (/** @type {string} */ pkg, /** @type {string} */ file) =>
@@ -16,6 +22,10 @@ export default defineConfig({
   devToolbar: { enabled: false },
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
   build: { inlineStylesheets: 'auto' },
+  // Screenshots are mostly small coloured text, which halved colour resolution smears.
+  image: {
+    service: sharpImageService({ avif: { chromaSubsampling: '4:4:4', effort: 5 }, webp: { smartSubsample: true, effort: 5 } }),
+  },
   // Code samples are short and set in the volume's own mono; no highlighter needed.
   markdown: { syntaxHighlight: false },
   env: {
@@ -58,13 +68,17 @@ export default defineConfig({
       },
     },
     {
-      provider: fontProviders.google(),
+      // Cut to the characters the site uses by `npm run fonts`; see scripts/fonts.mjs.
+      provider: fontProviders.local(),
       name: 'Noto Sans JP',
       cssVariable: '--font-jp',
-      weights: [700, 900],
-      styles: ['normal'],
       fallbacks: ['Hiragino Sans', 'Yu Gothic', 'sans-serif'],
-      options: { experimental: { glyphs: [collectGlyphs('./src')] } },
+      options: {
+        variants: [
+          { src: ['./src/assets/fonts/noto-sans-jp-700.woff2'], weight: 700, style: 'normal' },
+          { src: ['./src/assets/fonts/noto-sans-jp-900.woff2'], weight: 900, style: 'normal' },
+        ],
+      },
     },
   ],
 });

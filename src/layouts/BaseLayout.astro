@@ -4,7 +4,7 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/motion.css';
 import Masthead from '../components/chrome/Masthead.astro';
-import SectorRail from '../components/chrome/SectorRail.astro';
+import Dock from '../components/chrome/Dock.astro';
 import OpsMap from '../components/chrome/OpsMap.astro';
 import Footer from '../components/chrome/Footer.astro';
 import { site } from '../data/site';
@@ -13,28 +13,54 @@ import { profileLinks } from '../lib/links';
 interface Props {
   title?: string;
   description?: string;
-  /** Adds Person structured data (the homepage). */
+  /** The homepage: adds the person behind the site to the structured data. */
   person?: boolean;
+  /** Link preview, 1200 × 630, under /public. */
+  image?: { src: string; alt: string };
+  /** Structured data about this page, without @context. */
+  ld?: Record<string, unknown>[];
+  /** Set for journal entries. */
+  published?: string;
+  /** Keep the page out of search engines (404). */
+  index?: boolean;
 }
 
-const { title, description = site.description, person = false } = Astro.props;
+const {
+  title,
+  description = site.description,
+  person = false,
+  image = { src: '/og/home.jpg', alt: `A titan looks over a colossal wall at night, one hand on its edge. Below it, the name ${site.name}.` },
+  ld = [],
+  published,
+  index = true,
+} = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : site.title;
-const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
-const ogImage = Astro.site ? new URL('/og.png', Astro.site).href : '/og.png';
+const absolute = (path: string) => (Astro.site ? new URL(path, Astro.site).href : path);
+const canonical = Astro.site && index ? absolute(Astro.url.pathname) : undefined;
 const sameAs = profileLinks()
   .filter((l) => l.me)
   .map((l) => l.href);
-const personLd = person
-  ? JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'Person',
-      name: site.name,
-      jobTitle: site.role,
-      description: site.statement,
-      ...(Astro.site ? { url: Astro.site.href } : {}),
-      ...(sameAs.length ? { sameAs } : {}),
-    })
-  : null;
+const home = { '@type': 'WebSite', name: site.name, url: absolute('/') };
+const graph = [
+  ...(person
+    ? [
+        home,
+        {
+          '@type': 'ProfilePage',
+          url: absolute('/'),
+          mainEntity: {
+            '@type': 'Person',
+            name: site.name,
+            url: absolute('/'),
+            jobTitle: site.role,
+            description: site.statement,
+            ...(sameAs.length ? { sameAs } : {}),
+          },
+        },
+      ]
+    : []),
+  ...ld,
+];
 ---
 
 <!doctype html>
@@ -45,23 +71,27 @@ const personLd = person
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#08090a" />
+    <meta name="theme-color" content="#0c0b0a" />
     <meta name="author" content={site.name} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {canonical && <link rel="canonical" href={canonical} />}
+    {!index && <meta name="robots" content="noindex" />}
     {Astro.site && <link rel="sitemap" href="/sitemap.xml" />}
-    <meta property="og:type" content={person ? 'profile' : 'website'} />
+    <link rel="alternate" type="application/rss+xml" title="Campaign log" href="/journey/rss.xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content={person ? 'profile' : published ? 'article' : 'website'} />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={ogImage} />
+    <meta property="og:image" content={absolute(image.src)} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`A titan rising behind a stone wall, gripping its parapet, above the name ${site.name}.`} />
+    <meta property="og:image:alt" content={image.alt} />
     {canonical && <meta property="og:url" content={canonical} />}
+    {published && <meta property="article:published_time" content={published} />}
     <meta name="twitter:card" content="summary_large_image" />
-    {personLd && <script type="application/ld+json" set:html={personLd} />}
+    {graph.length > 0 && <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })} />}
     <Font cssVariable="--font-sans" preload />
     <Font cssVariable="--font-mono" />
     <Font cssVariable="--font-jp" />
@@ -73,11 +103,11 @@ const personLd = person
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <Masthead />
-    <SectorRail />
+    <Dock />
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <Footer />
+    <Footer links={!person} />
     <OpsMap />
     <div class="grain" aria-hidden="true"></div>
     <script>

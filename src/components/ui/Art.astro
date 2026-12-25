@@ -1,0 +1,53 @@
+---
+/**
+ * One rendered layer of the scene, placed where it belongs in the frame.
+ * The parent supplies the frame; this only knows its own box, for both framings.
+ */
+import type { HTMLAttributes } from 'astro/types';
+import { shot } from '../../lib/scene';
+
+interface Props extends Omit<HTMLAttributes<'picture'>, 'slot'> {
+  layer: string;
+  /** The layer a visitor sees first: fetched early instead of last. */
+  first?: boolean;
+}
+
+const { layer, first = false, class: className, style, ...rest } = Astro.props;
+const wide = shot('wide', layer);
+const tall = shot('tall', layer);
+const box = (p: string, b: typeof wide.box) => `--${p}x:${b.x}%;--${p}y:${b.y}%;--${p}w:${b.w}%;--${p}h:${b.h}%`;
+---
+
+<picture class:list={['art', className]} style={[box('w', wide.box), box('t', tall.box), style].filter(Boolean).join(';')} {...rest}>
+  <source media="(max-aspect-ratio: 3/4)" type="image/avif" srcset={tall.avif} />
+  <source media="(max-aspect-ratio: 3/4)" type="image/webp" srcset={tall.webp} />
+  <source type="image/avif" srcset={wide.avif} />
+  <img src={wide.webp} width={wide.width} height={wide.height} alt="" decoding="async" fetchpriority={first ? 'high' : 'low'} draggable="false" />
+</picture>
+
+<style>
+  .art {
+    position: absolute;
+    left: var(--wx);
+    top: var(--wy);
+    width: var(--ww);
+    height: var(--wh);
+    max-width: none;
+    pointer-events: none;
+  }
+
+  @media (max-aspect-ratio: 3/4) {
+    .art {
+      left: var(--tx);
+      top: var(--ty);
+      width: var(--tw);
+      height: var(--th);
+    }
+  }
+
+  .art img {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+</style>

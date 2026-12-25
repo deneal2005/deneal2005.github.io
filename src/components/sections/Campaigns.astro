@@ -1,7 +1,7 @@
 ---
 /**
- * 05 — The Campaigns (戦歴): the service record. What's on the desk now, the
- * latest log entries and commit activity. The full log lives at /journey/.
+ * The Campaigns (戦歴): the service record. The latest log entries beside what is
+ * going on right now, then a year of commits. The full log lives at /journey/.
  */
 import SectionHeader from '../ui/SectionHeader.astro';
 import Arrow from '../ui/Arrow.astro';
@@ -18,86 +18,68 @@ const [journey, github] = await Promise.all([getJourney(), getGitHub()]);
 
 <section
   id={section.id}
-  class="journey wrap"
+  class="campaigns wrap"
   data-tone="ink"
   data-sector
-  data-sector-no={section.no}
   data-sector-ja={section.ja}
   data-sector-title={section.title}
   aria-labelledby="campaigns-title"
 >
-  <SectionHeader
-    id="campaigns"
-    brief="The service record: what I learned, built and shipped, newest first. Short entries, dated, kept honest."
-  />
+  <SectionHeader id="campaigns" brief="The service record: what I learned, built and shipped, newest first." />
 
-  <div class="journey__grid grid">
-    <div class="journey__side">
-      <NowPanel />
-    </div>
-
-    <div class="journey__recent">
-      <h3 class="journey__heading meta"><span lang="ja" class="jp">最新記録</span> Latest entries</h3>
+  <div class="campaigns__record">
+    <div>
+      <h3 class="vh">Latest entries</h3>
       <Timeline entries={journey.slice(0, 4)} headingLevel="h4" />
-      <a class="btn btn--ink journey__all" href="/journey/">
-        Full campaign log ({journey.length}) <Arrow />
+      <a class="btn campaigns__all" href="/journey/">
+        All {journey.length} log entries <Arrow />
       </a>
     </div>
-  </div>
-
-  <div class="journey__github grid">
-    <div class="journey__activity">
-      <GitHubActivity github={github} />
+    <div class="campaigns__now">
+      <NowPanel />
     </div>
   </div>
+
+  <GitHubActivity github={github} />
 </section>
 
 <style>
-  .journey {
-    padding-block: var(--space-section) var(--space-9);
+  .campaigns {
+    padding-block: var(--space-section);
   }
 
-  .journey__grid {
+  .campaigns__record {
+    display: grid;
+    grid-template-columns: minmax(0, 8fr) minmax(0, 3fr);
+    column-gap: clamp(2.5rem, 7vw, 8rem);
     row-gap: var(--space-8);
     align-items: start;
+    margin-bottom: clamp(5rem, 3rem + 6vw, 9rem);
   }
 
-  .journey__side {
-    grid-column: 1 / span 5;
-    display: grid;
-    gap: var(--space-5);
+  .campaigns__now {
+    position: sticky;
+    top: calc(var(--masthead-h) + var(--space-6));
   }
 
-  .journey__recent {
-    grid-column: 7 / -1;
-  }
-
-  .journey__heading {
-    padding-bottom: var(--space-3);
-    margin-bottom: var(--space-6);
-    border-bottom: 1px solid var(--color-rule);
-    color: var(--color-text);
-  }
-
-  .journey__all {
+  .campaigns__all {
     margin-top: var(--space-7);
   }
 
-  .journey__github {
-    margin-top: var(--space-9);
-    row-gap: var(--space-7);
-    align-items: start;
-  }
-
-  .journey__activity {
-    grid-column: 1 / -1;
+  @media (min-width: 48rem) {
+    .campaigns__all {
+      margin-left: calc(8.5rem + var(--space-5));
+    }
   }
 
   @media (max-width: 63.99rem) {
-    .journey__side,
-    .journey__recent,
-    .journey__activity {
-      grid-column: 1 / -1;
+    .campaigns__record {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .campaigns__now {
+      position: static;
+      order: -1;
     }
   }
 </style>

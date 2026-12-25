@@ -23,9 +23,12 @@ npm run dev        # http://localhost:4321
 | `npm run check` | Type-checks the code and validates every content file against its schema |
 | `npm run build` | Static build into `dist/` |
 | `npm run preview` | Serves the build locally |
-| `npm run qa` | Crawls a running site: broken links and anchors, a 404 check, horizontal overflow at 375px, missing alt text, heading structure, unnamed controls, console errors, and the key interactions |
-| `npm run og` | Re-captures the social preview `public/og.png` (1200×630) from the running dev server |
-| `npm run icons` | Re-renders `public/apple-touch-icon.png` |
+| `npm run qa` | Crawls a running site: broken links and anchors, a 404 check, horizontal overflow at 375px, WCAG 2.2 AA (axe-core, phone and desktop), console errors, the icons and share images each page points to, and the key interactions |
+| `npm run shot` | Saves a page as screenshots, one per screen |
+| `npm run share` | Re-renders the images shown when a link is shared (`public/og/*.jpg`) from the running build |
+| `npm run icons` | Re-renders the favicon and app icons from the mark (`src/lib/mark.ts`) |
+| `npm run fonts` | Cuts the Japanese font down to the characters in use |
+| `npm run art` | Re-renders the wall, the titan and the view beyond (see "The opening sequence") |
 
 The QA and screenshot scripts drive a local Chrome or Edge in headless mode. Set `CHROME_PATH` if neither is in a standard location.
 
@@ -42,17 +45,17 @@ Name, role, the one-sentence statement, the About text and every link. The site 
 | Field | When empty |
 | --- | --- |
 | `links.linkedin` | No LinkedIn icon anywhere |
-| `links.email` (or `PUBLIC_CONTACT_EMAIL`) | No email icon, and "Copy email" disappears |
+| `links.email` (or `PUBLIC_CONTACT_EMAIL`) | No email icon, and "Email me" and "Copy address" disappear |
 | `links.phone` | No phone icon. Use the international format, e.g. `+919862667033` |
 | `links.resume` | No résumé link. To add one, put `resume.pdf` in `public/` and set `resume: '/resume.pdf'` |
 | `about.exploring`, `about.learning` | Those lists are hidden in The Soldier |
-| `portrait` | A printed sunrise plate stands in for a photo |
+| `portrait` | The avatar in `public/media/portrait.jpg` stands in, and without that the dossier says "No photograph on file" |
 
 LinkedIn, email and phone always appear as icons (`tel:` and `mailto:` links), never as raw URLs or addresses.
 
 ### Education: `src/data/education.ts`
 
-Shown in The Soldier (Sector 02) as a timeline, oldest first. Mark the ongoing entry with `current: true` and a `status`.
+Shown in The Soldier (Sector 02). Mark the ongoing entry with `current: true` and a `status`.
 
 ### What you're doing now: `src/data/now.ts`
 
@@ -64,13 +67,18 @@ Copy `_template.md` to something like `2026-11-02-learned-row-level-security.md`
 
 - **Frontmatter only:** the entry is a row on the timeline (good for "Today I learned…").
 - **Frontmatter plus a body:** it also gets its own page at `/journey/<file-name>/`, with the template's "What I tried / What worked / What failed / Next" sections.
+- The log also has a feed at `/journey/rss.xml`.
 - `project: greenup` links the entry to a case study, and the case study lists it in return.
 
 ### A project: `src/content/work/`
 
 One Markdown file per project. The frontmatter holds the facts (summary, status, stack, features, repository and live links). The body is the case study and can contain any `##` sections you like, which become the page's table of contents. To add screenshots, put the images in `src/assets/work/` and list them under `screens:`; they're resized and served in modern formats automatically.
 
-Each project also needs a `plate`, its generated cover image. Plates live in `src/lib/plates/index.ts`. For a new project, either write a new plate function (copy one of the existing ones) or reuse an existing plate until you do.
+The first `screens:` entry is the cover. The page is split into chapters at each `##`, and a chapter can carry a diagram: draw it as a component in `src/components/work/figures/` and map it to the chapter's heading in `figures/index.ts`. If the heading is later renamed, the build stops and says so. Diagrams only show what the case study says.
+
+Each project also needs a `plate`, a drawing that stands in when there are no screenshots. Plates live in `src/lib/plates/index.ts`.
+
+After adding or renaming a project, run `npm run share` for its share image.
 
 ### Skills: `src/data/path.ts`
 
@@ -83,7 +91,7 @@ The Japanese area has a JLPT ladder (`ladder.current` marks where you are now; t
 
 ### Japanese characters
 
-Noto Sans JP is subset at build time to exactly the characters used under `src/`. If you add new kanji, restart the dev server so they're included.
+Noto Sans JP is cut down to exactly the characters the site uses, and the result is committed (`src/assets/fonts/`). After adding Japanese text, run `npm run fonts`. If you forget, the build stops and lists the missing characters.
 
 ---
 
@@ -101,7 +109,7 @@ Copy `.env.example` to `.env`. Everything is optional.
 
 | Variable | Purpose |
 | --- | --- |
-| `PUBLIC_SITE_URL` | The deployed URL. Enables canonical URLs, absolute Open Graph image URLs and the sitemap. **Set this in production.** |
+| `PUBLIC_SITE_URL` | The deployed URL. Enables canonical URLs, absolute share-image URLs, structured data, the feed's links and the sitemap. **Set this in production.** |
 | `PUBLIC_CONTACT_EMAIL` | Public email address. Overrides `profile.links.email`. |
 | `GITHUB_TOKEN` | Optional. Raises the GitHub API rate limit during builds. |
 | `GITHUB_OFFLINE` | `true` skips GitHub requests. |
@@ -119,42 +127,59 @@ Copy `.env.example` to `.env`. Everything is optional.
 | 05 | The Campaigns | 戦歴 (senreki) | The record: Currently, latest log entries, GitHub activity; the full log is `/journey/` |
 | 06 | Beyond the Wall | 壁の外 (kabe no soto) | Contact |
 
-Sector names, numbers and Japanese titles live in `src/data/sections.ts`; the navigation, sector rail, mobile dock, operations map and footer all read from it.
+Sector names, numbers and Japanese titles live in `src/data/sections.ts`; the navigation, the dock, the operations map and the footer all read from it.
 
-**Navigation.** Desktop: a command bar with the sectors (the current one marked in red) and a sector rail with page progress in the right margin. Below desktop width: a menu button at the top, and once the opening is behind you, a dock at the bottom within thumb reach (current sector and progress, a Contact shortcut, the menu). Both open the operations map (作戦図), a full-screen menu that marks the current sector, lists the expedition reports and closes itself when you pick a destination.
+**Navigation.** Desktop: a command bar with the sectors, the current one underlined in red, and a line along its lower edge for how far down the page you are. Below desktop width: a menu button at the top and, once the opening is behind you, a dock at the bottom within thumb reach (`Dock.astro`: current sector and progress, Contact, the map).
 
-**Projects** are presented as operation files (`src/components/work/ProjectSpread.astro`): a recon image (the project's first landscape screenshot, with a phone screenshot riding on it if there is one; the drawn plate otherwise), then status, objective, the first three features as capabilities, the stack as a loadout, and separate actions for the mission report, the live site and the source.
+**The operations map** (作戦図) opens from the menu button, or with Ctrl K / ⌘K. It lists the sectors and searches the whole site: sectors, projects, the text inside each report, skills and log entries. The index is a static file built from the content (`src/pages/search.json.ts`), fetched the first time the map opens.
+
+**Projects** are shown with real screenshots (`src/components/work/ProjectSpread.astro`), sized and encoded at build time by `Screen.astro`. Each has a report at `/work/<id>/` with its facts, a table of contents that follows you, diagrams, and the log entries that mention it.
+
+## The mark
+
+A D that stands like the wall, cracked through, its hollow the breach. It is two paths in `src/lib/mark.ts`, used by the header, the dossier, the favicon, the app icons and the share images. After changing it, run `npm run icons` and `npm run share`.
 
 ## The opening sequence
 
-`src/components/sections/Hero.astro` is a tall (about 520vh) section with a sticky stage. Scroll progress drives one sequence, and scrolling back reverses it exactly: the wall alone → tremors, falling dust and cracks → steam behind the parapet → a head rises, a warning, a hand grips the edge → the wall breaks open at the titan's chest → the camera pulls back. All of it is original art drawn in code (geometry in `src/lib/titan.ts`); no frames or assets are copied from anywhere.
+`src/components/sections/Hero.astro` is a tall section (460vh, 360vh on phones) with a sticky stage. Scroll progress drives one sequence, and scrolling back reverses it exactly: the wall at night, footsteps, falling grit and the first cracks, a head rising a heave at a time, a hand coming down on the parapet, the eyes, the wall breaking open, the camera pulling back, and then the way in, through the breach. The Beyond the Wall sector is the view from the other side of that hole.
 
-On first visit the HUD boots up (起動 System online…) while the name is stamped in. On desktop, a recon lamp with its survey grid follows the pointer, the sky and clouds drift against it for depth, and the HUD reads out the grid square under it; a scan line sweeps the frame. None of that runs on touch devices. Phones get the same sequence over a shorter run (380vh instead of 520vh), with half the dust.
+**The art is original and made by code.** `scripts/art` holds the scene as ray-marched sculpture in GLSL: the wall, the titan, the hand, the broken masonry, the sky. `npm run art` renders it in headless Chrome through one shared camera, as separate layers with transparency, in two framings (wide and upright), then encodes them as AVIF and WebP into `src/assets/wall/`, next to `layers.json`, which records where each crop sits in the frame. Those files are committed; ordinary builds never render anything. Use `npm run art -- --draft` to judge a change quickly, or name layers to render only those.
 
-How it stays smooth: every layer is its own element and moves with `transform` or `opacity` only, so the browser composites instead of repainting. Shards are individual elements, the eyes glow on their own layer, and the only painted change (the cracks) steps in twentieths. `src/scripts/wall.ts` does one layout read per frame, eases the camera, and stops work when the section is off screen. Under reduced motion, or without JavaScript, the section is one screen showing the finished scene.
+**How it stays smooth.** Every layer is its own element and moves with `transform` or `opacity` only, so the browser composites instead of repainting. `src/scripts/wall.ts` turns scroll progress into about thirty values and sets each one on the few elements that use it (the `USES` table). The values are registered as non-inheriting with `@property` in `Hero.astro`, so nothing else is restyled. To add one: register it, use it in the CSS, and list it in `USES`. The script stops when the section is off screen.
+
+**Without it.** The registered initial values are the finished scene, so under reduced motion, or without JavaScript, the section is one still screen. On desktop a searchlight follows the pointer; touch screens never run that.
 
 ### Opening footage and soundtrack
 
-If `public/media/` holds footage, it plays as the opening shot and cuts to the wall on the first scroll; if it holds `theme.mp3`, a Sound toggle appears in the command bar. The current footage and soundtrack are third-party *Attack on Titan* material, published by the owner's decision; to take them down, delete the files (and purge them from history if needed). The dossier avatar (`portrait.jpg`, used when `profile.portrait` is empty) is published the same way. Anything else in `public/media/` is git-ignored and local only. Builds without the files still work: the page opens straight on the wall, and the Sound toggle hides itself.
+If `public/media/` holds footage, it plays as the opening shot and hands over to the wall on the first scroll; if it holds `theme.mp3`, a Sound switch appears in the command bar. The current footage and soundtrack are third-party *Attack on Titan* material, published by the owner's decision and credited in the footer; to take them down, delete the files (and purge them from history if needed). The dossier avatar (`portrait.jpg`, used when `profile.portrait` is empty) is published the same way. Anything else in `public/media/` is git-ignored and local only. Builds without the files still work: the page opens straight on the wall, and the Sound switch hides itself.
 
 | File | What |
 | --- | --- |
-| `reel-720.mp4` | The opening shot. H.264, no audio, colour grade baked in. |
-| `reel-480.mp4` | Optional phone version. |
+| `reel-720.mp4`, `reel-480.mp4` | The opening shot for desktops and phones. H.264, no audio, colour grade baked in. |
+| `reel-720-av1.mp4`, `reel-480-av1.mp4` | Optional. The same two in AV1, about a third of the size, for browsers that say they decode it smoothly. |
 | `reel-poster.jpg` | Optional first frame, shown until playback starts. |
-| `theme.mp3` | Optional soundtrack. Off until the visitor presses Sound. |
+| `theme.mp3` | Optional soundtrack. On by default as far as browsers allow: most wait for the first click or key. The choice is remembered. |
 
-The footage plays natively at its own frame rate; it is never seeked from the scroll (per-frame seeking is what makes scroll-scrubbed video stutter). It loads only when the section is on screen, pauses once it has faded out or scrolled away, and is skipped under Save-Data. Bake the grade into the file instead of using CSS filters over it:
+The footage plays natively at its own frame rate; it is never seeked from the scroll, which is what makes scroll-scrubbed video stutter. It loads only when the section is on screen, pauses once it has faded out, and is skipped under Save-Data. The soundtrack starts downloading only after the page itself has loaded. Bake the grade into the file instead of using CSS filters over it, then make the AV1 versions from the result:
 
 ```
 ffmpeg -i source.mp4 -an -vf "scale=1280:-2,eq=saturation=0.55:contrast=1.1:brightness=-0.06,vignette=PI/4.5" -r 30 -c:v libx264 -profile:v high -preset slow -crf 23 -g 60 -pix_fmt yuv420p -movflags +faststart public/media/reel-720.mp4
+ffmpeg -i public/media/reel-720.mp4 -an -c:v libsvtav1 -preset 5 -crf 40 -g 300 -pix_fmt yuv420p10le -svtav1-params tune=0 -movflags +faststart public/media/reel-720-av1.mp4
+ffmpeg -i public/media/reel-480.mp4 -an -c:v libsvtav1 -preset 5 -crf 42 -g 300 -pix_fmt yuv420p10le -svtav1-params tune=0 -movflags +faststart public/media/reel-480-av1.mp4
 ```
 
 ---
 
 ## Deploying
 
-The build is a folder of static files (`dist/`), so it runs on any static host. This repository deploys to GitHub Pages at https://deneal2005.github.io/ through `.github/workflows/deploy.yml`, on every push to `main` and once a day so the GitHub data stays fresh.
+The build is a folder of static files (`dist/`), so it runs on any static host. This repository deploys to GitHub Pages at https://deneal2005.github.io/ through two workflows:
+
+- **Publish** (`.github/workflows/pages.yml`) builds and deploys on every push to `main`, or by hand from the Actions tab.
+- **Nightly refresh** (`.github/workflows/refresh.yml`) runs Publish once a day so the commit chart stays fresh.
+
+They are separate on purpose. GitHub switches off any workflow with a schedule after 60 days without a commit, and that stops all of its triggers. With the schedule in its own file, only the nightly refresh can go to sleep; pushing always publishes. To wake it, open Actions, choose Nightly refresh and press "Enable workflow".
+
+Elsewhere:
 
 - **Vercel / Netlify / Cloudflare Pages:** import the repository. Build command `npm run build`, output directory `dist`, and set `PUBLIC_SITE_URL` in the project's environment variables.
 - **Anything else:** run `npm run build` and upload `dist/`.
@@ -169,25 +194,27 @@ CI (`.github/workflows/ci.yml`) runs the type and content checks, the build and 
 src/
   data/          profile, now, education, the skills path, sections
   content/       work/, journey/ (Markdown, with _template.md files)
+  assets/        rendered layers of the scene (wall/), screenshots (work/), the Japanese font
   components/
-    chrome/      command bar, operations map, sector rail, footer
+    chrome/      command bar, dock, operations map, footer
     sections/    the homepage sectors, in order
-    journey/     Currently panel, timeline, GitHub activity chart
-    ui/          shared pieces: section header, insignia, plate frame, links, arrow
-    work/        the expedition spread
-  lib/           the wall/titan geometry, drawing helpers, plates, media lookup, GitHub client, content queries
-  pages/         routes: /, /work/[slug], /journey, /journey/[slug], /plates/*.svg, 404, sitemap, robots
-  scripts/       client JS: the wall sequence, sound, reveals, chrome, operations map, interactions
-  styles/        tokens, base, motion
-scripts/         QA crawl, screenshots, icon rendering, glyph collection for the font subset
+    journey/     Currently panel, timeline, commit chart
+    work/        project spread, screenshots, chapters, figures/ (the diagrams)
+    ui/          shared pieces: section header, the mark, icons, links, arrow, scene layers
+  lib/           scene layout, the mark, icons, type measurements, plates, media lookup, GitHub client, content queries
+  pages/         routes: /, /work/[slug], /journey, /journey/[slug], 404, feed, search index, manifest, sitemap, robots
+  scripts/       client JS: the wall sequence, sound, reveals, chrome, map and search, interactions
+  styles/        tokens, base, motion, figures
+scripts/         QA, screenshots, share images, icons, font subset, art/ (the scene's shaders and renderer)
 ```
 
 ## Design system
 
-- **Colour:** charcoal and black, weathered stone, dirty beige and weathered paper (dossiers, `data-tone="paper"`), muted brown, metal, and off-white type. Red (`--red`, small text `--red-light`) is a signal only: the primary action, the active sector, seals, warnings and section numbers. Defined once in `src/styles/tokens.css`. Alternate sectors (`data-tone="ink"`) sit on charcoal that fades in and out of the void, so there are no seams.
-- **Type:** Archivo at its narrowest, heaviest widths for industrial display type and at normal width for text, IBM Plex Mono for military metadata, Noto Sans JP (gothic, heavy) for Japanese labels. Japanese is used as signage and classification, always meaning what it says (第02区画, 人事記録, 在学中, 警報).
-- **Motion:** restrained and deliberate. The wall sequence carries the drama (shake on impacts, dust, cracks, a red warning flash); elsewhere, type is stamped in and panels open like shutters. Page changes cut through black with cross-document view transitions.
-- **Accessibility:** semantic landmarks, a skip link, visible focus, a native `<dialog>` for the operations map, `aria-current` on the active sector, a keyboard-readable chart with a table view, and reduced-motion support throughout.
+- **Colour:** charcoal and black, weathered stone, dirty beige and weathered paper (dossiers, `data-tone="paper"`), muted brown, metal, and off-white type. Red (`--red`, small text `--red-light`) is a signal only: the primary action, the active sector, seals and warnings. Defined once in `src/styles/tokens.css`. Alternate sectors (`data-tone="ink"`) sit on charcoal that fades in and out of the void, so there are no seams.
+- **Type:** Archivo at its narrowest, heaviest widths for industrial display type and at normal width for text, IBM Plex Mono for what is typed on the dossier, Noto Sans JP (gothic, heavy) for Japanese labels. Japanese is used as signage and classification, always meaning what it says (人事記録, 在学中, 巨人接近).
+- **Icons:** Phosphor (bold), copied into `src/lib/icons.ts`.
+- **Motion:** restrained and deliberate. The wall sequence carries the drama; everything after it is quiet. A project's screenshot grows into its report through a cross-document view transition.
+- **Accessibility:** semantic landmarks, a skip link, visible focus, a native `<dialog>` for the operations map, `aria-current` on the active sector, a keyboard-readable chart with a table view, no single-key shortcuts, and reduced-motion support throughout. `npm run qa` checks every page against WCAG 2.2 AA, and CI runs it on every pull request.
 
 ## Still to fill in
 
@@ -197,10 +224,9 @@ Things only you can provide. Each one is a single field, and nothing shows until
 - [ ] Résumé PDF (`public/resume.pdf` + `profile.links.resume`)
 - [ ] What you're learning and exploring (`profile.about`, `now.ts`), and `status` on the skills you're working on (`path.ts`)
 - [ ] Your current JLPT level (`ladder.current` in `path.ts`)
-- [ ] Screenshots of GreenUP (`screens:` in `greenup.md`; RentMate's are in)
 - [ ] "What I learned" sections in the case studies
-- [ ] `PUBLIC_SITE_URL` once the site is deployed, then `npm run og`
+- [ ] A log entry about this rebuild: the newest one still describes the previous version
 
 ## Credits
 
-Fonts under the SIL Open Font License: Archivo, IBM Plex Mono, Noto Sans JP. Every image in the repository is generated from code. Any reel footage or soundtrack placed in `public/media/` belongs to its rights holders and stays out of the repository.
+Fonts under the SIL Open Font License: Archivo, IBM Plex Mono, Noto Sans JP. Icons from Phosphor, under the MIT License. The scene is generated by the code in `scripts/art`; the project screenshots are of the projects themselves. The footage, soundtrack and avatar in `public/media/` come from *Attack on Titan* and belong to its rights holders.

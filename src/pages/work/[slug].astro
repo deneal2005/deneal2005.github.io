@@ -1,144 +1,132 @@
 ---
-import { Image } from 'astro:assets';
+/** A project's report: what it is, a real screenshot, then the account of how it was built with its diagrams. */
 import { render, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Plate from '../../components/ui/Plate.astro';
 import Arrow from '../../components/ui/Arrow.astro';
-import { formatDate, getJourney, getWorks, journeyHref } from '../../lib/content';
+import Screen from '../../components/work/Screen.astro';
+import Chapters from '../../components/work/Chapters.astro';
+import Timeline from '../../components/journey/Timeline.astro';
+import { sectionById } from '../../data/sections';
+import { site } from '../../data/site';
+import { getJourney, getWorks } from '../../lib/content';
 import { plates, plateSize, plateUrl } from '../../lib/plates';
 
 export async function getStaticPaths() {
   const works = await getWorks();
   return works.map((work, i) => ({
     params: { slug: work.id },
-    props: { work, next: works[(i + 1) % works.length], total: works.length },
+    props: { work, next: works.length > 1 ? works[(i + 1) % works.length] : undefined },
   }));
 }
 
 interface Props {
   work: CollectionEntry<'work'>;
-  next: CollectionEntry<'work'>;
-  total: number;
+  next?: CollectionEntry<'work'>;
 }
 
-const { work, next, total } = Astro.props;
+const { work, next } = Astro.props;
 const { data } = work;
+const section = sectionById('expeditions');
 const { Content, headings } = await render(work);
-const number = String(data.order).padStart(2, '0');
-const isFinal = data.order === total;
+const chapters = headings.filter((h) => h.depth === 2);
 const related = (await getJourney()).filter((entry) => entry.data.project?.id === work.id);
 
-const plate = plates[data.plate];
-const cover = { src: plateUrl(data.plate, 'a'), ...plateSize(plate, 'a') };
-const detail = { src: plateUrl(data.plate, 'b'), ...plateSize(plate, 'b') };
-const landscape = cover.width > cover.height;
-const nextCover = { src: plateUrl(next.data.plate, 'a'), ...plateSize(plates[next.data.plate], 'a') };
+const [cover, ...screens] = data.screens;
+const nextCover = next?.data.screens.find((s) => s.src.width >= s.src.height);
+const plate = { src: plateUrl(data.plate, 'a'), ...plateSize(plates[data.plate], 'a') };
 
-const meta = [
+const facts = [
   { label: 'What', value: data.kind },
   { label: 'Year', value: String(data.year) },
   { label: 'Status', value: data.status },
   data.role && { label: 'Role', value: data.role },
-].filter((m): m is { label: string; value: string } => Boolean(m));
+  { label: 'Built with', value: data.stack.join(', ') },
+].filter((f): f is { label: string; value: string } => Boolean(f));
+const links = [
+  data.links.live && { label: 'Live site', href: data.links.live },
+  data.links.repo && { label: 'Source', href: data.links.repo },
+  ...data.links.other,
+].filter((l): l is { label: string; href: string } => Boolean(l));
+
+const ld = {
+  '@type': 'WebApplication',
+  name: data.title,
+  description: data.summary,
+  ...(data.links.live ? { url: data.links.live } : {}),
+  creator: { '@type': 'Person', name: site.name, ...(Astro.site ? { url: Astro.site.href } : {}) },
+};
 ---
 
-<BaseLayout
-  title={data.title}
-  description={data.summary}
->
-  <article class="case" data-sector data-sector-no="04" data-sector-ja="遠征" data-sector-title="The Expeditions" aria-labelledby="case-title">
+<BaseLayout title={data.title} description={data.summary} image={{ src: `/og/${work.id}.jpg`, alt: `${data.title}, beside a screenshot of its homepage.` }} ld={[ld]}>
+  <article
+    class="case"
+    data-sector
+    data-sector-ja={section.ja}
+    data-sector-title={section.title}
+    aria-labelledby="case-title"
+  >
     <header class="case__head wrap">
-      <div class="case__trail">
-        <a class="case__back meta" href="/#expeditions"><Arrow dir="left" /> The Expeditions</a>
-        <p class="meta"><span lang="ja" class="jp">遠征報告</span> · Expedition report {number} of {String(total).padStart(2, '0')}</p>
-      </div>
-
-      <p class="case__kind meta"><span class="case__no">{number}</span> {data.kind} · {data.year} · {data.status}</p>
+      <a class="case__back" href={`/#${section.id}`}><Arrow dir="left" /> {section.title}</a>
       <h1 id="case-title" class="case__title display" data-reveal="rise">
-        {
-          data.titleLines.map((line, i) => (
-            <span class="rise" style={`--line: ${i}`}>
-              <span>{line}</span>
-            </span>
-          ))
-        }
+        <span class="rise">
+          <span>
+            {data.title}
+            <span class="case__ja" lang="ja" aria-hidden="true">遠征報告</span>
+          </span>
+        </span>
       </h1>
-      <div class="case__intro">
-        <p class="case__summary lede" data-reveal="fade" style="--i: 3">{data.summary}</p>
-        {
-          (data.links.live || data.links.repo || data.links.other.length > 0) && (
-            <p class="case__actions" data-reveal="fade" style="--i: 5">
-              {data.links.live && (
-                <a class="btn btn--ink" href={data.links.live} target="_blank" rel="noopener">
-                  Visit the live site <Arrow dir="out" />
-                  <span class="vh">(opens in a new tab)</span>
-                </a>
-              )}
-              {data.links.repo && (
-                <a class="btn" href={data.links.repo} target="_blank" rel="noopener">
-                  Source on GitHub <Arrow dir="out" />
-                  <span class="vh">(opens in a new tab)</span>
-                </a>
-              )}
-              {data.links.other.map((link) => (
-                <a class="btn" href={link.href} target="_blank" rel="noopener">
-                  {link.label} <Arrow dir="out" />
-                  <span class="vh">(opens in a new tab)</span>
-                </a>
-              ))}
-            </p>
-          )
-        }
-      </div>
+      <p class="case__summary" data-reveal="fade" style="--i: 1">{data.summary}</p>
+      {
+        links.length > 0 && (
+          <p class="case__actions" data-reveal="fade" style="--i: 2">
+            {links.map((link, i) => (
+              <a class:list={['btn', { 'btn--ink': i === 0 }]} href={link.href} target="_blank" rel="noopener">
+                {link.label} <Arrow dir="out" />
+                <span class="vh">(opens in a new tab)</span>
+              </a>
+            ))}
+          </p>
+        )
+      }
     </header>
 
-    <div class:list={['case__cover', landscape ? 'case__cover--wide' : 'case__cover--tall']}>
-      <Plate src={cover.src} alt={data.alt} width={cover.width} height={cover.height} transitionName={`plate-${work.id}`} eager reveal={false} />
+    <div class="case__cover wrap">
+      {
+        cover ? (
+          <Screen screen={cover} eager transitionName={`screen-${work.id}`} sizes="94vw" />
+        ) : (
+          <Plate src={plate.src} alt={data.alt} width={plate.width} height={plate.height} eager reveal={false} />
+        )
+      }
     </div>
 
     <div class="case__body wrap">
       <aside class="case__aside">
-        <dl class="case__meta">
+        <dl class="case__facts">
           {
-            meta.map((item) => (
+            facts.map((fact) => (
               <div>
-                <dt class="meta">{item.label}</dt>
-                <dd>{item.value}</dd>
+                <dt>{fact.label}</dt>
+                <dd>{fact.value}</dd>
               </div>
             ))
           }
-          <div>
-            <dt class="meta">Stack</dt>
-            <dd>
-              <ul class="case__stack">
-                {data.stack.map((term) => (
-                  <li>{term}</li>
-                ))}
-              </ul>
-            </dd>
-          </div>
         </dl>
         {
-          headings.some((h) => h.depth === 2) && (
-            <nav class="case__toc" aria-label="On this page">
-              <p class="meta">On this page</p>
+          chapters.length > 1 && (
+            <nav class="case__toc" aria-label="On this page" data-toc>
               <ol>
                 {data.features.length > 0 && (
                   <li>
-                    <a class="link" href="#features">
-                      Key features
-                    </a>
+                    <a href="#features">What it does</a>
                   </li>
                 )}
-                {headings
-                  .filter((h) => h.depth === 2)
-                  .map((h) => (
-                    <li>
-                      <a class="link" href={`#${h.slug}`}>
-                        {h.text}
-                      </a>
-                    </li>
-                  ))}
+                {chapters.map((h) => (
+                  <li>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
               </ol>
             </nav>
           )
@@ -149,99 +137,49 @@ const meta = [
         {
           data.features.length > 0 && (
             <section class="case__features" aria-labelledby="features">
-              <h2 id="features" class="case__features-title meta">
-                Key features
-              </h2>
-              <ol>
-                {data.features.map((feature, i) => (
-                  <li>
-                    <span class="case__feature-n meta" aria-hidden="true">
-                      {String(i + 1).padStart(2, '0')}
-                    </span>
-                    <span>{feature}</span>
-                  </li>
+              <h2 id="features">What it does</h2>
+              <ul>
+                {data.features.map((feature) => (
+                  <li>{feature}</li>
                 ))}
-              </ol>
+              </ul>
             </section>
           )
         }
-        <div class="longform">
-          <Content />
-        </div>
+        <Chapters project={work.id}><Content /></Chapters>
       </div>
     </div>
 
     {
-      data.screens.length > 0 && (
-        <section class="case__screens wrap" aria-label="Screenshots">
-          {data.screens.map((screen) => {
+      screens.length > 0 && (
+        <section class="case__screens wrap" aria-label="More screenshots">
+          {screens.map((screen) => {
             const phone = screen.src.height > screen.src.width;
-            return (
-              <figure class:list={['case__screen', phone ? 'case__screen--phone' : 'case__screen--wide']}>
-                <Image
-                  src={screen.src}
-                  alt={screen.alt}
-                  widths={phone ? [390, 780] : [800, 1440, 2160]}
-                  sizes={phone ? '(min-width: 64rem) 22vw, 70vw' : '(min-width: 64rem) 66vw, 100vw'}
-                />
-                {screen.caption && <figcaption class="meta">{screen.caption}</figcaption>}
-              </figure>
-            );
+            return <Screen screen={screen} sizes={phone ? '(min-width: 48rem) 24vw, 70vw' : '(min-width: 48rem) 66vw, 100vw'} />;
           })}
         </section>
       )
     }
 
-    <figure class="case__detail wrap">
-      <Plate src={detail.src} alt={data.detailAlt} width={detail.width} height={detail.height} />
-      <figcaption class="meta">Detail · Plate {number}, enlarged</figcaption>
-    </figure>
-
     {
       related.length > 0 && (
-        <section class="case__related wrap" aria-labelledby="related-title">
-          <h2 id="related-title" class="meta">
-            In the journey
-          </h2>
-          <ol>
-            {related.map((entry) => (
-              <li>
-                <a class="case__related-link" href={journeyHref(entry)}>
-                  <time class="meta" datetime={entry.data.date.toISOString().slice(0, 10)}>
-                    {formatDate(entry.data.date)}
-                  </time>
-                  <span class="case__related-title">{entry.data.title}</span>
-                  <Arrow />
-                </a>
-              </li>
-            ))}
-          </ol>
+        <section class="case__log wrap" aria-labelledby="case-log">
+          <h2 id="case-log" class="case__h">In the campaign log</h2>
+          <Timeline entries={related} project={work.id} />
         </section>
       )
     }
 
-    <div class="case__hazard" aria-hidden="true"></div>
-
     {
-      total > 1 && (
-        <nav class="case__next wrap" aria-label="Next project">
+      next && (
+        <nav class="case__next wrap" aria-label="Next report">
           <a class="next" href={`/work/${next.id}/`} data-astro-prefetch>
-            <span class="next__label meta">
-              {isFinal ? 'Back to the first expedition' : 'Next expedition'} · {String(next.data.order).padStart(2, '0')}
+            <span class="next__text">
+              <span class="next__label">Next report</span>
+              <span class="next__title display">{next.data.title}</span>
+              <span class="next__summary">{next.data.summary}</span>
             </span>
-            <span class="next__title display">{next.data.title}</span>
-            <span class="next__summary">{next.data.summary}</span>
-            <span class="next__plate">
-              <img
-                src={nextCover.src}
-                alt=""
-                width={nextCover.width}
-                height={nextCover.height}
-                loading="lazy"
-                decoding="async"
-                style={`view-transition-name: plate-${next.id}`}
-              />
-            </span>
+            {nextCover && <Screen screen={nextCover} caption={false} class="next__screen" transitionName={`screen-${next.id}`} sizes="(min-width: 64rem) 52vw, 100vw" />}
           </a>
         </nav>
       )
@@ -249,382 +187,283 @@ const meta = [
   </article>
 </BaseLayout>
 
+<script>
+  // Marks the chapter being read in the contents beside it.
+  const toc = document.querySelector<HTMLElement>('[data-toc]');
+  if (toc) {
+    const links = new Map<Element, HTMLAnchorElement>();
+    for (const a of toc.querySelectorAll('a')) {
+      const chapter = document.getElementById(a.hash.slice(1))?.closest('section');
+      if (chapter) links.set(chapter, a);
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) links.get(target)?.toggleAttribute('data-here', isIntersecting);
+        const here = [...links.values()].findLast((a) => a.hasAttribute('data-here'));
+        if (!here) return;
+        for (const a of links.values()) a.toggleAttribute('data-current', a === here);
+      },
+      // One line across the page, a little below the header
+      { rootMargin: '-24% 0px -76% 0px' },
+    );
+    for (const chapter of links.keys()) observer.observe(chapter);
+  }
+</script>
+
 <style>
   .case {
     padding-top: calc(var(--masthead-h) + var(--space-6));
-  }
-
-  .case__trail {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding-bottom: var(--space-4);
-    border-bottom: var(--panel-border) solid var(--color-rule-strong);
+    overflow-x: clip;
   }
 
   .case__back {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-2);
     min-height: 2.75rem;
-    margin-block: -0.75rem;
-    color: var(--color-text);
+    font-size: var(--text-s);
+    font-weight: 600;
+    transition: color var(--dur-1) linear;
   }
 
   @media (hover: hover) {
-    .case__back:hover .arrow {
-      transform: translateX(-0.3rem);
+    .case__back:hover {
+      color: var(--red-light);
+    }
+
+    .case__back:hover :global(.arrow) {
+      transform: translateX(-0.2rem);
     }
   }
 
-  .case__kind {
-    margin-top: var(--space-8);
-  }
-
-  .case__no {
-    color: var(--color-accent-text);
-    margin-right: var(--space-2);
-  }
-
   .case__title {
-    margin-top: var(--space-4);
-    font-size: clamp(3.75rem, 1.5rem + 9vw, 12rem);
-    font-weight: 900;
-    text-transform: uppercase;
+    margin-top: var(--space-5);
+    font-size: var(--text-giga);
   }
 
-  .case__intro {
-    margin: var(--space-6) 0 0 auto;
-    max-width: 40rem;
+  .case__ja {
+    display: inline-block;
+    margin-left: 0.12em;
+    font-family: var(--type-jp);
+    font-size: 0.72em;
+    font-stretch: 100%;
+    color: var(--smoke);
   }
 
   .case__summary {
-    font-style: normal;
+    max-width: 38rem;
+    margin-top: var(--space-5);
+    font-size: var(--text-m);
+    line-height: 1.45;
   }
 
   .case__actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
-    margin-top: var(--space-6);
+    margin-top: var(--space-5);
   }
 
-  .case__actions .arrow--out {
-    width: 0.8rem;
-    height: 0.62rem;
-  }
-
-  /* ── Cover ─────────────────────────────────────────── */
   .case__cover {
-    margin-top: var(--space-8);
+    margin-top: clamp(2.5rem, 1.5rem + 3vw, 5rem);
   }
 
-  .case__cover--wide :global(.plate) {
-    max-height: 88svh;
-    width: 100%;
-  }
-
-  .case__cover--tall {
-    padding-inline: var(--margin);
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
-  }
-
-  .case__cover--tall :global(.plate) {
-    grid-column: 4 / 10;
-  }
-
-  /* ── Body ──────────────────────────────────────────── */
+  /* ── Body: facts and contents wait on the left ────── */
   .case__body {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    column-gap: clamp(2.5rem, 6vw, 7rem);
     row-gap: var(--space-8);
-    margin-top: var(--space-section);
     align-items: start;
+    margin-top: var(--space-section);
   }
 
   .case__aside {
-    grid-column: 1 / span 4;
     position: sticky;
     top: calc(var(--masthead-h) + var(--space-5));
     display: grid;
-    gap: var(--space-7);
-  }
-
-  .case__meta {
-    display: grid;
-    gap: var(--space-3);
+    gap: var(--space-6);
     font-size: var(--text-s);
+    line-height: 1.5;
   }
 
-  .case__meta > div {
+  .case__facts {
     display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
     gap: var(--space-3);
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--color-rule);
   }
 
-  .case__meta dd {
+  .case__facts dt {
+    color: var(--color-text-muted);
+  }
+
+  .case__facts dd {
     margin: 0;
   }
 
-  .case__stack {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
+  .case__toc a {
+    display: block;
+    padding-block: 0.35rem;
+    color: var(--color-text-muted);
+    transition: color var(--dur-1) linear;
   }
 
-  .case__toc ol {
-    display: grid;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
-    font-size: var(--text-s);
-  }
-
-  .case__main {
-    grid-column: 6 / -1;
-    display: grid;
-    gap: var(--space-8);
-  }
-
-  .case__features {
-    max-width: 40rem;
-  }
-
-  .case__features-title {
-    padding-bottom: var(--space-3);
-    border-bottom: var(--panel-border) solid var(--color-rule-strong);
-    scroll-margin-top: calc(var(--masthead-h) + var(--space-5));
-  }
-
-  .case__features ol {
-    display: grid;
-  }
-
-  .case__features li {
-    display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr);
-    gap: var(--space-3);
-    align-items: baseline;
-    padding-block: var(--space-3);
-    border-bottom: 1px solid var(--color-rule);
-  }
-
-  .case__feature-n {
-    color: var(--color-accent-text);
-  }
-
-  /* ── Screens & detail ─────────────────────────────── */
-  /* Desktop captures run wide; phone captures sit beside them, at phone scale. */
-  .case__screens {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
-    row-gap: var(--space-8);
-    margin-top: var(--space-section);
-    align-items: start;
-  }
-
-  .case__screen--wide {
-    grid-column: 1 / span 9;
-  }
-
-  .case__screen--wide:nth-of-type(odd) {
-    grid-column: 4 / -1;
-  }
-
-  .case__screen--phone {
-    grid-column: span 3;
-  }
-
-  .case__screens :global(img) {
-    width: 100%;
-    height: auto;
-    border: var(--panel-border) solid var(--color-rule-strong);
-  }
-
-  .case__screen--phone :global(img) {
-    border-radius: 1.5rem;
-  }
-
-  .case__screens figcaption {
-    margin-top: var(--space-3);
-  }
-
-  @media (max-width: 63.99rem) {
-    .case__screen--wide,
-    .case__screen--wide:nth-of-type(odd) {
-      grid-column: 1 / -1;
-    }
-
-    .case__screen--phone {
-      grid-column: 2 / span 10;
-      max-width: 22rem;
-      justify-self: center;
-    }
-  }
-
-  .case__detail {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
-    margin-top: var(--space-section);
-  }
-
-  .case__detail :global(.plate),
-  .case__detail figcaption {
-    grid-column: 5 / -1;
-  }
-
-  .case__detail figcaption {
-    margin-top: var(--space-3);
-  }
-
-  .case__related {
-    margin-top: var(--space-section);
-  }
-
-  .case__related h2 {
-    padding-bottom: var(--space-3);
-    border-bottom: var(--panel-border) solid var(--color-rule-strong);
-  }
-
-  .case__related-link {
-    display: grid;
-    grid-template-columns: 9rem minmax(0, 1fr) auto;
-    gap: var(--space-4);
-    align-items: baseline;
-    padding-block: var(--space-4);
-    border-bottom: 1px solid var(--color-rule);
-  }
-
-  .case__related-title {
-    font-family: var(--type-display);
-    font-size: var(--text-m);
-    font-stretch: 85%;
-  }
-
-  @media (hover: hover) {
-    .case__related-link:hover .case__related-title {
-      color: var(--color-accent-text);
-    }
-
-    .case__related-link:hover .arrow {
-      transform: translateX(0.25rem);
-    }
-  }
-
-  .case__hazard {
-    height: 6px;
-    margin-top: var(--space-section);
-    background: repeating-linear-gradient(-45deg, var(--red) 0 10px, transparent 10px 20px);
-    opacity: 0.5;
-  }
-
-  /* ── Next project ─────────────────────────────────── */
-  .case__next {
-    padding-block: var(--space-8) var(--space-section);
-  }
-
-  .next {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
-    row-gap: var(--space-3);
-    align-items: end;
-  }
-
-  .next__label {
-    grid-column: 1 / span 6;
+  .case__toc a[data-current] {
+    font-weight: 600;
     color: var(--color-text);
   }
 
+  @media (hover: hover) {
+    .case__toc a:hover {
+      color: var(--color-text);
+    }
+  }
+
+  .case__features {
+    margin-bottom: clamp(4rem, 3rem + 4vw, 7rem);
+  }
+
+  .case__features h2,
+  .case__h {
+    font-family: var(--type-display);
+    font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.3rem);
+    font-stretch: 75%;
+    font-weight: 800;
+    line-height: 1.05;
+    scroll-margin-top: calc(var(--masthead-h) + var(--space-5));
+  }
+
+  .case__features ul {
+    columns: 2 18rem;
+    column-gap: clamp(2rem, 4vw, 4rem);
+    margin-top: var(--space-5);
+  }
+
+  .case__features li {
+    position: relative;
+    break-inside: avoid;
+    padding: 0 0 var(--space-4) 1.4rem;
+    line-height: 1.5;
+  }
+
+  .case__features li::before {
+    content: '';
+    position: absolute;
+    top: 0.55em;
+    left: 0;
+    width: 0.4rem;
+    height: 0.4rem;
+    background: var(--smoke);
+  }
+
+  /* ── Screenshots: each takes the room its shape needs ── */
+  .case__screens {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-7) clamp(2rem, 5vw, 6rem);
+    margin-top: var(--space-section);
+  }
+
+  .case__screens :global(.screen) {
+    flex: 1 1 32rem;
+  }
+
+  .case__screens :global(.screen--phone) {
+    flex: 0 0 min(19rem, 72vw);
+  }
+
+  .case__log {
+    margin-top: var(--space-section);
+  }
+
+  .case__h {
+    margin-bottom: var(--space-7);
+  }
+
+  /* ── The next report ──────────────────────────────── */
+  .case__next {
+    margin-top: var(--space-section);
+    padding-bottom: var(--space-9);
+  }
+
+  .next {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: clamp(2rem, 5vw, 6rem);
+    row-gap: var(--space-6);
+    align-items: center;
+  }
+
+  .next__text {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .next__label,
+  .next__summary {
+    color: var(--color-text-muted);
+  }
+
   .next__title {
-    grid-column: 1 / span 7;
     font-size: var(--text-xl);
-    text-transform: uppercase;
     transition: color var(--dur-1) linear;
   }
 
   .next__summary {
-    grid-column: 1 / span 5;
-    color: var(--color-text-muted);
-    font-size: var(--text-s);
+    max-width: 28rem;
   }
 
-  .next__plate {
-    grid-column: 9 / -1;
-    grid-row: 1 / span 3;
-    aspect-ratio: 4 / 3;
+  .next :global(.next__screen) {
+    max-height: 26rem;
     overflow: hidden;
-    background: var(--stone);
-  }
-
-  .next__plate img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: scale 1.2s var(--ease-out);
+    margin-right: calc(var(--margin) * -1);
   }
 
   @media (hover: hover) {
     .next:hover .next__title {
       color: var(--red-light);
     }
-
-    .next:hover .next__plate img {
-      scale: 1.05;
-    }
   }
 
   @media (max-width: 63.99rem) {
-    .case__cover--tall :global(.plate),
-    .case__aside,
-    .case__main,
-    .case__detail :global(.plate),
-    .case__detail figcaption {
-      grid-column: 1 / -1;
+    .case__body,
+    .next {
+      grid-template-columns: minmax(0, 1fr);
     }
 
     .case__aside {
       position: static;
     }
 
-    .next__label,
-    .next__title,
-    .next__summary,
-    .next__plate {
-      grid-column: 1 / -1;
-      grid-row: auto;
-    }
-
-    .next__plate {
-      order: -1;
-      margin-bottom: var(--space-4);
-    }
-  }
-
-  @media (max-width: 47.99rem) {
-    /* On a phone the sections are a thumb-scroll apart; the in-page index is noise */
+    /* The chapters are a short scroll apart here */
     .case__toc {
       display: none;
     }
 
-    .case__body {
-      margin-top: var(--space-8);
-      row-gap: var(--space-7);
+    .case__facts > div {
+      display: grid;
+      grid-template-columns: 6rem minmax(0, 1fr);
     }
 
-    .case__related-link {
-      grid-template-columns: minmax(0, 1fr) auto;
+    .next :global(.next__screen) {
+      margin-right: 0;
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .case__ja {
+      display: block;
+      margin: 0.16em 0 0;
+      font-size: 0.6em;
     }
 
-    .case__related-link time {
-      grid-column: 1 / -1;
+    .case__cover {
+      padding-inline: 0;
+    }
+
+    .case__cover :global(figcaption) {
+      padding-inline: var(--margin);
     }
   }
 </style>
