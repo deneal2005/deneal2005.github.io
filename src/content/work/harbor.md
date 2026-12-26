@@ -5,7 +5,7 @@ tier: secondary
 summary: Invoice follow-up for small businesses. It forecasts the next cash shortage and shows which unpaid invoice to chase first.
 kind: Finance tool
 year: 2026
-status: Live
+status: Open source
 stack: ['JavaScript', 'React', 'Vite', 'Tailwind CSS', 'Express', 'PostgreSQL', 'Vitest', 'GitHub Actions', 'Render']
 features:
   - A 13-week cash forecast that marks the first week the balance falls below a safety buffer.
@@ -14,7 +14,6 @@ features:
   - Bank statement matching that suggests and explains, and changes nothing until confirmed.
 links:
   repo: https://github.com/deneal2005/harbor
-  live: https://harbor-app-g6jt.onrender.com/
 screens:
   - src: ../../assets/work/harbor-home.jpg
     alt: The Harbor dashboard with demo data. A bank balance of ₹2,85,000 that is about to drop below the safety buffer, beside a card naming the invoice to follow up first.

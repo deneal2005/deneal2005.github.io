@@ -5,7 +5,7 @@ tier: secondary
 summary: A brand-protection case desk. It finds look-alike websites, fake accounts and copycat apps, and turns each one into a case backed by evidence.
 kind: Security tool
 year: 2026
-status: Live
+status: Open source
 stack: ['Python', 'FastAPI', 'Jinja', 'SQLAlchemy', 'PostgreSQL', 'RapidFuzz', 'Gemini API', 'pytest', 'Docker', 'Vercel', 'Supabase']
 features:
   - One look-alike engine for websites, social accounts and apps, which sees through swapped letters and words such as “support” or “official”.
@@ -14,7 +14,6 @@ features:
   - Scheduled scans of social networks, app stores and new domains.
 links:
   repo: https://github.com/deneal2005/threatdesk
-  live: https://threatdesk-ten.vercel.app/
 screens:
   - src: ../../assets/work/threatdesk-home.jpg
     alt: The ThreatDesk dashboard with demo data, showing three high-priority threats, four findings awaiting review, nine monitored assets and a bar of findings by severity.
