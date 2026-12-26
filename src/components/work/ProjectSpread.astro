@@ -22,7 +22,7 @@ const report = `/work/${work.id}/`;
 
 const wide = data.screens.find((s) => s.src.width >= s.src.height);
 const phone = data.screens.find((s) => s.src.height > s.src.width);
-const plate = { src: plateUrl(data.plate, 'a'), ...plateSize(plates[data.plate], 'a') };
+const plate = data.plate && { src: plateUrl(data.plate, 'a'), ...plateSize(plates[data.plate], 'a') };
 
 const shown = data.stack.slice(0, 7);
 const more = data.stack.length - shown.length;
@@ -68,7 +68,7 @@ const stack = `${shown.join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
           <Screen screen={wide} class="op__wide" caption={false} transitionName={`screen-${work.id}`} sizes={lead ? '(min-width: 64rem) 94vw, 100vw' : '(min-width: 64rem) 58vw, 100vw'} />
         </a>
       ) : (
-        <Plate src={plate.src} alt={data.alt} width={plate.width} height={plate.height} ratio="16 / 10" />
+        plate && <Plate src={plate.src} alt={data.alt} width={plate.width} height={plate.height} ratio="16 / 10" />
       )
     }
     {phone && <Screen screen={phone} class="op__phone" caption={!lead} sizes="(min-width: 64rem) 22vw, 60vw" />}

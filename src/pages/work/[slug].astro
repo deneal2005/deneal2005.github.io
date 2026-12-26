@@ -34,7 +34,7 @@ const related = (await getJourney()).filter((entry) => entry.data.project?.id ==
 
 const [cover, ...screens] = data.screens;
 const nextCover = next?.data.screens.find((s) => s.src.width >= s.src.height);
-const plate = { src: plateUrl(data.plate, 'a'), ...plateSize(plates[data.plate], 'a') };
+const plate = data.plate && { src: plateUrl(data.plate, 'a'), ...plateSize(plates[data.plate], 'a') };
 
 const facts = [
   { label: 'What', value: data.kind },
@@ -96,7 +96,7 @@ const ld = {
         cover ? (
           <Screen screen={cover} eager transitionName={`screen-${work.id}`} sizes="94vw" />
         ) : (
-          <Plate src={plate.src} alt={data.alt} width={plate.width} height={plate.height} eager reveal={false} />
+          plate && <Plate src={plate.src} alt={data.alt} width={plate.width} height={plate.height} eager reveal={false} />
         )
       }
     </div>

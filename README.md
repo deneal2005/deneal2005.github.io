@@ -76,7 +76,9 @@ One Markdown file per project. The frontmatter holds the facts (summary, status,
 
 The first `screens:` entry is the cover. The page is split into chapters at each `##`, and a chapter can carry a diagram: draw it as a component in `src/components/work/figures/` and map it to the chapter's heading in `figures/index.ts`. If the heading is later renamed, the build stops and says so. Diagrams only show what the case study says.
 
-Each project also needs a `plate`, a drawing that stands in when there are no screenshots. Plates live in `src/lib/plates/index.ts`.
+A project without screenshots needs a `plate`, a drawing that stands in for them, and its `alt` text. Plates live in `src/lib/plates/index.ts`.
+
+`tier: secondary` shows a project as a small card under the main ones. It still gets its own report.
 
 After adding or renaming a project, run `npm run share` for its share image.
 
@@ -133,7 +135,7 @@ Sector names, numbers and Japanese titles live in `src/data/sections.ts`; the na
 
 **The operations map** (作戦図) opens from the menu button, or with Ctrl K / ⌘K. It lists the sectors and searches the whole site: sectors, projects, the text inside each report, skills and log entries. The index is a static file built from the content (`src/pages/search.json.ts`), fetched the first time the map opens.
 
-**Projects** are shown with real screenshots (`src/components/work/ProjectSpread.astro`), sized and encoded at build time by `Screen.astro`. Each has a report at `/work/<id>/` with its facts, a table of contents that follows you, diagrams, and the log entries that mention it.
+**Projects** are shown with real screenshots (`src/components/work/ProjectSpread.astro`, and `ProjectCard.astro` for the secondary ones), sized and encoded at build time by `Screen.astro`. Each has a report at `/work/<id>/` with its facts, a table of contents that follows you, diagrams, and the log entries that mention it.
 
 ## The mark
 

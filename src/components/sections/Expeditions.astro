@@ -1,12 +1,15 @@
 ---
-/** The Expeditions (遠征): the projects, each with its own report. */
+/** The Expeditions (遠征): the main projects at full size, the secondary ones in a row below. Each has its own report. */
 import SectionHeader from '../ui/SectionHeader.astro';
 import ProjectSpread from '../work/ProjectSpread.astro';
+import ProjectCard from '../work/ProjectCard.astro';
 import { sectionById } from '../../data/sections';
 import { getWorks } from '../../lib/content';
 
 const section = sectionById('expeditions');
 const works = await getWorks();
+const main = works.filter((work) => work.data.tier === 'main');
+const secondary = works.filter((work) => work.data.tier === 'secondary');
 ---
 
 <section
@@ -19,11 +22,21 @@ const works = await getWorks();
 >
   <SectionHeader
     id="expeditions"
-    brief={`${works.length === 2 ? 'Two' : works.length} trips beyond the wall: products I built end to end, both live.`}
+    brief="Trips beyond the wall: the products I’ve built, each with a report on how it works and where it stops."
   />
   <div class="work__list">
-    {works.map((work, i) => <ProjectSpread work={work} lead={i === 0} />)}
+    {main.map((work, i) => <ProjectSpread work={work} lead={i === 0} />)}
   </div>
+  {
+    secondary.length > 0 && (
+      <div class="work__minor">
+        <h3 class="work__minor-title">Secondary expeditions</h3>
+        <div class="work__cards">
+          {secondary.map((work) => <ProjectCard work={work} />)}
+        </div>
+      </div>
+    )
+  }
 </section>
 
 <style>
@@ -35,5 +48,31 @@ const works = await getWorks();
   .work__list {
     display: grid;
     row-gap: clamp(7rem, 4rem + 10vw, 14rem);
+  }
+
+  .work__minor {
+    margin-top: clamp(7rem, 4rem + 10vw, 14rem);
+  }
+
+  .work__minor-title {
+    font-family: var(--type-display);
+    font-size: var(--text-l);
+    font-stretch: 87.5%;
+    font-weight: 600;
+    line-height: 1.16;
+  }
+
+  .work__cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(1.5rem, 3vw, 3.5rem);
+    row-gap: var(--space-8);
+    margin-top: var(--space-6);
+  }
+
+  @media (max-width: 63.99rem) {
+    .work__cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

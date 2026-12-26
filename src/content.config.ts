@@ -17,26 +17,31 @@ const link = z.object({ label: z.string(), href: z.url() });
 const work = defineCollection({
   loader: entries('./src/content/work'),
   schema: ({ image }) =>
-    z.object({
-      order: z.number().int().positive(),
-      title: z.string(),
-      /** What it is, in one line. */
-      summary: z.string(),
-      kind: z.string(),
-      year: z.number().int(),
-      status: z.enum(['Live', 'Open source', 'In progress', 'Archived']),
-      /** Your role, in your words. Hidden when empty. */
-      role: z.string().optional(),
-      stack: z.array(z.string()).min(1),
-      features: z.array(z.string()).default([]),
-      links: z
-        .object({ repo: z.url().optional(), live: z.url().optional(), other: z.array(link).default([]) })
-        .default({ other: [] }),
-      plate: z.enum(PLATES),
-      alt: z.string(),
-      /** Real screenshots, stored next to the entry in src/assets/work/. Shown on the case study. */
-      screens: z.array(z.object({ src: image(), alt: z.string(), caption: z.string().optional() })).default([]),
-    }),
+    z
+      .object({
+        order: z.number().int().positive(),
+        /** `secondary` projects are shown small, in a row under the main ones. */
+        tier: z.enum(['main', 'secondary']).default('main'),
+        title: z.string(),
+        /** What it is, in one line. */
+        summary: z.string(),
+        kind: z.string(),
+        year: z.number().int(),
+        status: z.enum(['Live', 'Open source', 'In progress', 'Archived']),
+        /** Your role, in your words. Hidden when empty. */
+        role: z.string().optional(),
+        stack: z.array(z.string()).min(1),
+        features: z.array(z.string()).default([]),
+        links: z
+          .object({ repo: z.url().optional(), live: z.url().optional(), other: z.array(link).default([]) })
+          .default({ other: [] }),
+        /** A drawing that stands in when there are no screenshots, and its description. */
+        plate: z.enum(PLATES).optional(),
+        alt: z.string().default(''),
+        /** Real screenshots, stored next to the entry in src/assets/work/. Shown on the case study. */
+        screens: z.array(z.object({ src: image(), alt: z.string(), caption: z.string().optional() })).default([]),
+      })
+      .refine((data) => data.screens.length > 0 || (data.plate && data.alt), 'A project needs screenshots, or a plate with its alt text.'),
 });
 
 /**
