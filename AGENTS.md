@@ -5,7 +5,7 @@ Delin Thangjam's portfolio, set in a dark Japanese military world: a colossal wa
 ## Ground rules
 
 - **Never invent personal information.** No made-up projects, clients, metrics, dates, skills or quotes. Facts come from `src/data/profile.ts`, the Markdown content, or the projects themselves. A missing field stays empty and its UI hides itself.
-- **Projects are only RentMate and GreenUP** (`src/content/work`). Don't add GitHub repositories as projects. RentMate's repo is private: link the live site only.
+- **Projects are the ones the owner chose** (`src/content/work`). Main: RentMate, GreenUP, Regulars (the café management platform, repo `Smart-Cafe-Management`) and Blue Quire. Secondary (`tier: secondary`): ThreatDesk, Harbor and MLBB Store (repo `Game-Selling-web`). Don't add other GitHub repositories as projects. The RentMate and Regulars repos are private: link the live site only.
 - **Skills are the roadmap in `src/data/path.ts`**, as the owner wrote it. Don't add skills. Names stay concise ("SQL", "Linux", "DSA"): no "basics", sub-topics or beginner descriptions. Only add a `usedIn` link when the project's code really uses the skill.
 - **No location or nationality** in the introduction, hero, metadata or anywhere describing where the owner is based. (The GitHub profile's location field is wrong; never use it.)
 - LinkedIn, email and phone render as icons only (`ProfileLinks`), never as raw URLs or addresses.
@@ -26,7 +26,7 @@ Delin Thangjam's portfolio, set in a dark Japanese military world: a colossal wa
 | "Currently" panel | `src/data/now.ts` |
 | Skills roadmap (Sector 03) | `src/data/path.ts` |
 | Sector names, numbers, Japanese titles | `src/data/sections.ts` |
-| Projects | `src/content/work/*.md` (presented by `src/components/work/ProjectSpread.astro`) |
+| Projects | `src/content/work/*.md` (presented by `src/components/work/ProjectSpread.astro`, secondary ones by `ProjectCard.astro`) |
 | Navigation (command bar, mobile dock, operations map and its search) | `src/components/chrome/`, `src/scripts/search.ts`, `src/pages/search.json.ts` |
 | The logo mark | `src/lib/mark.ts` (then `npm run icons` and `npm run share`) |
 | Case-study diagrams | `src/components/work/figures/` (mapped to chapter headings in `index.ts`) |

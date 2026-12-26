@@ -1,7 +1,7 @@
 ---
 /**
  * The operations map (作戦図): the whole site on one screen. A search across
- * projects, skills and the log, the six sectors, and the two reports. On phones
+ * projects, skills and the log, the six sectors, and the reports. On phones
  * it is the navigation. Ctrl K or ⌘K opens it from anywhere.
  */
 import { Image } from 'astro:assets';
@@ -12,6 +12,8 @@ import { getJourney, getWorks } from '../../lib/content';
 import { plateUrl } from '../../lib/plates';
 
 const [works, journey] = await Promise.all([getWorks(), getJourney()]);
+const main = works.filter((work) => work.data.tier === 'main');
+const secondary = works.filter((work) => work.data.tier === 'secondary');
 ---
 
 <dialog id="contents" class="ops" aria-labelledby="contents-title">
@@ -61,7 +63,7 @@ const [works, journey] = await Promise.all([getWorks(), getJourney()]);
       <nav class="ops__side" aria-label="Reports and log">
         <ul class="ops__reports">
           {
-            works.map((work) => {
+            main.map((work) => {
               const screen = work.data.screens.find((s) => s.src.width > s.src.height);
               return (
                 <li>
@@ -70,7 +72,7 @@ const [works, journey] = await Promise.all([getWorks(), getJourney()]);
                       {screen ? (
                         <Image src={screen.src} alt="" widths={[320, 640]} sizes="(min-width: 64rem) 22vw, 45vw" quality={60} loading="lazy" />
                       ) : (
-                        <img src={plateUrl(work.data.plate, 'a')} alt="" loading="lazy" decoding="async" />
+                        work.data.plate && <img src={plateUrl(work.data.plate, 'a')} alt="" loading="lazy" decoding="async" />
                       )}
                     </span>
                     <strong>{work.data.title}</strong>
@@ -81,6 +83,20 @@ const [works, journey] = await Promise.all([getWorks(), getJourney()]);
             })
           }
         </ul>
+        {
+          secondary.length > 0 && (
+            <ul class="ops__minor">
+              {secondary.map((work) => (
+                <li>
+                  <a class="ops__report" href={`/work/${work.id}/`} data-contents-link data-astro-prefetch>
+                    <strong>{work.data.title}</strong>
+                    <span class="ops__file">{work.data.kind}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
         <a class="ops__log" href="/journey/" data-contents-link>
           <strong>Campaign log</strong>
           <span class="ops__file">{journey.length} entries</span>
@@ -353,6 +369,13 @@ const [works, journey] = await Promise.all([getWorks(), getJourney()]);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4);
+  }
+
+  .ops__minor {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-5);
   }
 
   .ops__report,
