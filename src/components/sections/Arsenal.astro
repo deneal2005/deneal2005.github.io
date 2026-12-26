@@ -1,12 +1,11 @@
 ---
 /**
- * The Arsenal (武器庫): the roadmap in src/data/path.ts as a wall of names, one
- * rack per area. A skill already used in real work is lit and links to where;
- * the rest stand in the dark until they are. Nothing here claims a level
- * unless a `status` is set.
+ * The Arsenal (武器庫): the skills already used in real work, in one short block.
+ * Choosing a project lights the ones that went into it. The whole roadmap in
+ * src/data/path.ts, skills still in training included, folds out below. Nothing
+ * here claims a level unless a `status` is set.
  *
- * All of it reads without JavaScript. With it, the filter closes the wall up
- * around the skills in use or in training.
+ * All of it reads without JavaScript; only the project buttons need it.
  */
 import SectionHeader from '../ui/SectionHeader.astro';
 import { sectionById } from '../../data/sections';
@@ -28,13 +27,9 @@ const resolve = (id: string) => {
   return ref;
 };
 
-const skills = path.flatMap((area) => area.skills);
-const inUse = skills.filter((s) => s.usedIn?.length).length;
-const filters = [
-  { id: 'all', label: 'All', count: skills.length },
-  { id: 'use', label: 'In use', count: inUse },
-  { id: 'training', label: 'In training', count: skills.length - inUse },
-];
+const inUse = path.filter((area) => !area.roadmapOnly).flatMap((area) => area.skills.filter((s) => s.usedIn?.length));
+const projects = works.filter((w) => inUse.some((s) => s.usedIn?.includes(w.id)));
+const names = new Intl.ListFormat('en-GB');
 const statusLabel: Record<SkillStatus, string> = { comfortable: 'Comfortable', learning: 'Learning' };
 ---
 
@@ -47,115 +42,92 @@ const statusLabel: Record<SkillStatus, string> = { comfortable: 'Comfortable', l
   data-sector-title={section.title}
   aria-labelledby="arsenal-title"
 >
-  <SectionHeader
-    id="arsenal"
-    brief="What I carry, and what I’m training toward. A lit skill is already in use in my work, and links to where."
-  />
+  <SectionHeader id="arsenal" brief="What I carry: the skills already at work in my projects. The road ahead is folded up underneath." />
 
-  <div class="wallof" data-arsenal>
-    <div class="wallof__filter" role="group" aria-label="Show skills">
+  <div data-arsenal>
+    <div class="kit__filter" role="group" aria-label="Light the skills used in a project">
+      <span class="kit__label" aria-hidden="true">Used in</span>
       {
-        filters.map((f, i) => (
-          <button type="button" data-filter={f.id} aria-pressed={i === 0 ? 'true' : 'false'}>
-            {f.label} <span>{f.count}</span>
+        projects.map((w) => (
+          <button type="button" data-project={w.id} aria-pressed="false">
+            {w.data.title}
           </button>
         ))
       }
     </div>
 
-    <ol class="wallof__racks">
+    <ul class="kit" data-kit>
       {
-        path.map((area) => (
-          <li class="rack" data-rack>
-            <div class="rack__head">
-              <h3 class="rack__title">
-                {area.title}
-                {area.ja && <span class="rack__ja" lang="ja">{area.ja}</span>}
-              </h3>
-              <p class="rack__note">{area.note}</p>
-            </div>
-
-            <ul class="rack__skills">
-              {area.skills.map((skill) => {
-                const used = skill.usedIn?.map(resolve) ?? [];
-                return (
-                  <li class:list={['skill', { 'is-lit': used.length }]} data-skill={used.length ? 'use' : 'training'}>
-                    <span class="skill__name">{skill.name}</span>
-                    {(used.length > 0 || skill.status) && (
-                      <span class="skill__where">
-                        {skill.status && <span class="skill__status">{statusLabel[skill.status]}</span>}
-                        {used.length > 0 && <span class="vh">used in </span>}
-                        {used.map((ref) => (
-                          <a href={ref.href}>{ref.label}</a>
-                        ))}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-              {area.ladder && (
-                <li class="skill skill--ladder" data-skill="training">
-                  <span class="skill__name">{area.ladder.label}</span>
-                  <ol class="ladder" aria-label={`${area.ladder.label} levels`}>
-                    {area.ladder.steps.map((step) => {
-                      const now = step === area.ladder?.current;
-                      const target = step === area.ladder?.target;
-                      return (
-                        <li class:list={{ 'is-now': now, 'is-target': target }}>
-                          {step}
-                          {(now || target) && <span class="ladder__tag">{now ? 'now' : 'target'}</span>}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </li>
-              )}
-            </ul>
+        inUse.map((skill) => (
+          <li data-used={skill.usedIn?.join(' ')}>
+            {skill.name}
+            <span class="vh">, used in {names.format((skill.usedIn ?? []).map((id) => resolve(id).label))}</span>
           </li>
         ))
       }
-    </ol>
-    <p class="vh" aria-live="polite" data-filter-status></p>
+    </ul>
+    <p class="vh" aria-live="polite" data-kit-status></p>
+
+    <details class="road">
+      <summary class="btn">
+        <span class="road__open">See the full roadmap</span>
+        <span class="road__close">Fold up the roadmap</span>
+      </summary>
+      <p class="road__key">Bright: already in use. Dim: in training.</p>
+      <ol class="road__areas">
+        {
+          path.map((area) => (
+            <li>
+              <h3 class="road__title">
+                {area.title}
+                {area.ja && <span class="road__ja" lang="ja">{area.ja}</span>}
+              </h3>
+              <ul class="road__skills">
+                {area.skills.map((skill) => (
+                  <li class:list={{ 'is-lit': skill.usedIn?.length }}>
+                    {skill.name}
+                    {skill.usedIn?.length ? <span class="vh"> (in use)</span> : null}
+                    {skill.status && <span class="road__tag">{statusLabel[skill.status]}</span>}
+                  </li>
+                ))}
+                {area.ladder && (
+                  <li>
+                    {area.ladder.label}{' '}
+                    {area.ladder.current && (
+                      <>
+                        {area.ladder.current} <span class="road__tag">now</span>{' '}
+                      </>
+                    )}
+                    {area.ladder.target} <span class="road__tag">target</span>
+                  </li>
+                )}
+              </ul>
+            </li>
+          ))
+        }
+      </ol>
+    </details>
   </div>
 </section>
 
 <script>
-  import { reducedMotion } from '../../scripts/env';
-
-  /** The filter hides what doesn't match; whatever stays glides to its new place. */
-  document.querySelectorAll<HTMLElement>('[data-arsenal]').forEach((wall) => {
-    const buttons = [...wall.querySelectorAll<HTMLButtonElement>('[data-filter]')];
-    const skills = [...wall.querySelectorAll<HTMLElement>('[data-skill]')];
-    const racks = [...wall.querySelectorAll<HTMLElement>('[data-rack]')];
-    const heads = racks.map((rack) => rack.querySelector<HTMLElement>('.rack__head')!);
-    const status = wall.querySelector<HTMLElement>('[data-filter-status]');
-
-    const apply = (filter: string) => {
-      const moving = [...skills, ...heads];
-      const before = new Map(moving.filter((el) => el.offsetParent).map((el) => [el, el.getBoundingClientRect()]));
-
-      for (const skill of skills) skill.hidden = filter !== 'all' && skill.dataset.skill !== filter;
-      for (const rack of racks) rack.hidden = !rack.querySelector('[data-skill]:not([hidden])');
-      if (reducedMotion.matches) return;
-
-      for (const el of moving) {
-        if (!el.offsetParent) continue;
-        const from = before.get(el);
-        const to = el.getBoundingClientRect();
-        const keyframes = from
-          ? [{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: 'none' }]
-          : [{ opacity: 0 }, { opacity: 1 }];
-        // Only what is on screen before or after needs to move.
-        if (Math.min(from?.top ?? to.top, to.top) > innerHeight) continue;
-        el.animate(keyframes, { duration: 700, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
-      }
-    };
+  /** Choosing a project dims every skill it didn't use. Choosing it again lights them all. */
+  document.querySelectorAll<HTMLElement>('[data-arsenal]').forEach((arsenal) => {
+    const buttons = [...arsenal.querySelectorAll<HTMLButtonElement>('[data-project]')];
+    const skills = [...arsenal.querySelectorAll<HTMLElement>('[data-used]')];
+    const status = arsenal.querySelector<HTMLElement>('[data-kit-status]');
 
     for (const button of buttons) {
       button.addEventListener('click', () => {
-        for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
-        apply(button.dataset.filter ?? 'all');
-        if (status) status.textContent = `Showing ${skills.filter((s) => !s.hidden && !s.classList.contains('skill--ladder')).length} skills.`;
+        const project = button.getAttribute('aria-pressed') === 'true' ? undefined : button.dataset.project;
+        for (const b of buttons) b.setAttribute('aria-pressed', String(b.dataset.project === project));
+        let lit = 0;
+        for (const skill of skills) {
+          const used = !project || skill.dataset.used!.split(' ').includes(project);
+          skill.classList.toggle('is-dim', !used);
+          if (used) lit++;
+        }
+        if (status) status.textContent = project ? `${button.textContent?.trim()} uses ${lit} of these ${skills.length} skills.` : 'Showing all skills.';
       });
     }
   });
@@ -166,21 +138,28 @@ const statusLabel: Record<SkillStatus, string> = { comfortable: 'Comfortable', l
     padding-block: var(--space-section);
   }
 
-  /* ── Filter ───────────────────────────────────────── */
-  .wallof__filter {
+  /* ── In use ───────────────────────────────────────── */
+  .kit__filter {
     display: none;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-1);
-    margin-bottom: clamp(2.5rem, 1.5rem + 3vw, 4.5rem);
+    margin-bottom: var(--space-6);
   }
 
-  :global(.js) .wallof__filter {
+  :global(.js) .kit__filter {
     display: flex;
   }
 
-  .wallof__filter button {
-    min-height: 2.875rem;
-    padding-inline: 1.1rem;
+  .kit__label {
+    margin-right: var(--space-3);
+    font-size: var(--text-s);
+    color: var(--gray);
+  }
+
+  .kit__filter button {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
     font-size: var(--text-s);
     font-weight: 600;
     background: var(--stone);
@@ -190,154 +169,114 @@ const statusLabel: Record<SkillStatus, string> = { comfortable: 'Comfortable', l
       color var(--dur-1) linear;
   }
 
-  .wallof__filter span {
-    margin-left: 0.3rem;
-    font-weight: 400;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .wallof__filter button[aria-pressed='true'] {
+  .kit__filter button[aria-pressed='true'] {
     background: var(--bone);
     color: var(--black);
   }
 
   @media (hover: hover) {
-    .wallof__filter button:not([aria-pressed='true']):hover {
+    .kit__filter button:not([aria-pressed='true']):hover {
       background: var(--stone-2);
       color: var(--bone);
     }
   }
 
-  /* ── Racks ────────────────────────────────────────── */
-  .wallof__racks {
-    display: grid;
-    gap: clamp(2.25rem, 1.4rem + 2.4vw, 4rem);
+  .kit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem clamp(1.1rem, 0.7rem + 1.3vw, 2.25rem);
+    font-family: var(--type-display);
+    font-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.625rem);
+    font-stretch: 62%;
+    font-weight: 800;
+    line-height: 1.12;
+    text-transform: uppercase;
   }
 
-  .rack {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
-    column-gap: var(--gutter);
-    row-gap: var(--space-3);
+  .kit li {
+    transition: color var(--dur-2) var(--ease-out);
   }
 
-  .rack[hidden],
-  .skill[hidden] {
+  .kit li.is-dim {
+    color: #77716a;
+  }
+
+  /* ── The full roadmap ─────────────────────────────── */
+  .road {
+    margin-top: var(--space-7);
+  }
+
+  .road summary {
+    width: fit-content;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .road summary::-webkit-details-marker {
     display: none;
   }
 
-  .rack__head {
-    padding-top: 0.35rem;
+  .road[open] .road__open,
+  .road:not([open]) .road__close {
+    display: none;
   }
 
-  .rack__title {
+  .road__key {
+    margin-top: var(--space-6);
+    font-size: var(--text-s);
+    color: var(--gray);
+  }
+
+  .road__areas {
+    margin-top: var(--space-5);
+    columns: 3;
+    column-gap: clamp(2rem, 5vw, 5rem);
+  }
+
+  .road__areas > li {
+    break-inside: avoid;
+    padding-bottom: var(--space-6);
+  }
+
+  .road__title {
     font-size: var(--text-m);
     font-weight: 700;
     line-height: 1.25;
   }
 
-  .rack__ja {
+  .road__ja {
     margin-left: 0.4em;
     font-family: var(--type-jp);
     font-size: 0.86em;
     color: var(--gray);
   }
 
-  .rack__note {
-    margin-top: 0.15rem;
-    max-width: 16rem;
-    font-size: var(--text-s);
-    line-height: 1.45;
+  .road__skills {
+    margin-top: var(--space-2);
+    line-height: 1.6;
     color: var(--gray);
   }
 
-  .rack__skills {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.3rem clamp(1.25rem, 0.8rem + 1.4vw, 2.5rem);
-  }
-
-  /* ── Skills: in the dark until they are in use ────── */
-  .skill {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 0.75rem;
-  }
-
-  .skill__name {
-    font-family: var(--type-display);
-    font-size: clamp(1.75rem, 1.2rem + 2.1vw, 3.375rem);
-    font-stretch: 62%;
-    font-weight: 800;
-    line-height: 1.08;
-    text-transform: uppercase;
-    color: #77716a;
-  }
-
-  .skill.is-lit .skill__name {
+  .road__skills .is-lit {
     color: var(--bone);
-  }
-
-  .skill__where {
-    display: inline-flex;
-    gap: 0.65rem;
-    font-size: var(--text-s);
-    font-weight: 500;
-  }
-
-  .skill__where a {
-    padding-block: 0.45rem;
-    margin-block: -0.45rem;
-    color: var(--beige);
-    text-decoration: underline;
-    text-decoration-color: rgb(184 171 144 / 0.4);
-    text-underline-offset: 0.22em;
-    transition:
-      color var(--dur-1) linear,
-      text-decoration-color var(--dur-1) linear;
-  }
-
-  .skill__status {
-    color: var(--red-light);
-  }
-
-  @media (hover: hover) {
-    .skill__where a:hover {
-      color: var(--red-light);
-      text-decoration-color: currentColor;
-    }
-  }
-
-  /* ── JLPT levels ──────────────────────────────────── */
-  .ladder {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    font-size: var(--text-m);
     font-weight: 600;
-    color: var(--gray);
   }
 
-  .ladder .is-now,
-  .ladder .is-target {
-    color: var(--bone);
-  }
-
-  .ladder__tag {
+  .road__tag {
     margin-left: 0.2rem;
     font-size: var(--text-s);
     color: var(--red-light);
   }
 
   @media (max-width: 63.99rem) {
-    .rack {
-      grid-template-columns: minmax(0, 1fr);
+    .road__areas {
+      columns: 2;
     }
+  }
 
-    .rack__note {
-      max-width: none;
+  @media (max-width: 35.99rem) {
+    .road__areas {
+      columns: 1;
     }
   }
 </style>

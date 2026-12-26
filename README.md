@@ -84,9 +84,9 @@ After adding or renaming a project, run `npm run share` for its share image.
 
 ### Skills: `src/data/path.ts`
 
-Sector 03, The Arsenal, is the roadmap toward software backend engineering in Japan: eleven areas, from Java fundamentals to Japanese, exactly as in the roadmap. Each skill can carry:
+Sector 03, The Arsenal, is the roadmap toward software backend engineering in Japan: eleven areas, from Java fundamentals to Japanese, exactly as in the roadmap. The section shows only the skills in use; the full roadmap folds out below them. Each skill can carry:
 
-- `usedIn: ['rentmate']`: the file name of a project or journey entry where the skill really shows up. It renders as a link, and the build fails if the name doesn't exist.
+- `usedIn: ['rentmate']`: the file name of a project or journey entry where the skill really shows up. The skill then joins the short list at the top of the section, where choosing a project lights the skills it used. The build fails if the name doesn't exist.
 - `status: 'learning'` or `'comfortable'`: a small label, shown only when set.
 
 The Japanese area has a JLPT ladder (`ladder.current` marks where you are now; the target is N3).

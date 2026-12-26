@@ -27,6 +27,8 @@ export interface PathArea {
   note: string;
   /** A level ladder drawn above the skills, e.g. JLPT. `current` is optional. */
   ladder?: { label: string; steps: string[]; target: string; current?: string };
+  /** Left out of the "in use" list, which the projects themselves already show. Still in the full roadmap. */
+  roadmapOnly?: boolean;
   skills: PathSkill[];
 }
 
@@ -58,22 +60,22 @@ export const path: PathArea[] = [
       { name: 'Spring MVC' },
       { name: 'Spring Data JPA' },
       { name: 'Spring Security' },
-      { name: 'REST APIs', usedIn: ['rentmate'] },
-      { name: 'Authentication & Authorization', usedIn: ['rentmate', 'greenup'] },
-      { name: 'Unit & Integration Testing', usedIn: ['rentmate'] },
+      { name: 'REST APIs', usedIn: ['rentmate', 'blue-quire', 'threatdesk', 'harbor'] },
+      { name: 'Authentication & Authorization', usedIn: ['rentmate', 'greenup', 'regulars', 'blue-quire', 'threatdesk', 'harbor', 'mlbb-store'] },
+      { name: 'Unit & Integration Testing', usedIn: ['rentmate', 'regulars', 'blue-quire', 'threatdesk', 'harbor', 'mlbb-store'] },
     ],
   },
   {
     title: 'Database',
     note: 'Good data powers great products',
     skills: [
-      { name: 'PostgreSQL', usedIn: ['rentmate', 'greenup'] },
-      { name: 'SQL', usedIn: ['greenup'] },
-      { name: 'Database Design', usedIn: ['rentmate', 'greenup'] },
+      { name: 'PostgreSQL', usedIn: ['rentmate', 'greenup', 'regulars', 'blue-quire', 'threatdesk', 'harbor', 'mlbb-store'] },
+      { name: 'SQL', usedIn: ['greenup', 'regulars', 'blue-quire', 'harbor'] },
+      { name: 'Database Design', usedIn: ['rentmate', 'greenup', 'regulars', 'blue-quire', 'threatdesk', 'mlbb-store'] },
       { name: 'JPA & Hibernate' },
-      { name: 'Transaction Management', usedIn: ['rentmate'] },
-      { name: 'Query Optimization' },
-      { name: 'Connection Pooling' },
+      { name: 'Transaction Management', usedIn: ['rentmate', 'regulars', 'blue-quire', 'harbor', 'mlbb-store'] },
+      { name: 'Query Optimization', usedIn: ['blue-quire'] },
+      { name: 'Connection Pooling', usedIn: ['regulars', 'harbor', 'mlbb-store'] },
     ],
   },
   {
@@ -90,10 +92,10 @@ export const path: PathArea[] = [
     title: 'Development tools',
     note: 'Use, automate, deploy faster',
     skills: [
-      { name: 'Git & GitHub', usedIn: ['rentmate', 'greenup'] },
-      { name: 'Docker & Docker Compose', usedIn: ['rentmate'] },
+      { name: 'Git & GitHub', usedIn: ['rentmate', 'greenup', 'regulars', 'blue-quire', 'threatdesk', 'harbor', 'mlbb-store'] },
+      { name: 'Docker & Docker Compose', usedIn: ['rentmate', 'blue-quire', 'threatdesk'] },
       { name: 'Linux' },
-      { name: 'CI/CD', usedIn: ['rentmate'] },
+      { name: 'CI/CD', usedIn: ['rentmate', 'blue-quire', 'harbor'] },
       { name: 'IntelliJ IDEA' },
     ],
   },
@@ -122,6 +124,7 @@ export const path: PathArea[] = [
   {
     title: 'Projects',
     note: 'Build, apply, showcase',
+    roadmapOnly: true,
     skills: [
       { name: 'Backend Projects', usedIn: ['rentmate'] },
       { name: 'Real-World Features', usedIn: ['rentmate', 'greenup'] },
@@ -134,9 +137,9 @@ export const path: PathArea[] = [
     title: 'AI & data',
     note: 'Explore, stay curious',
     skills: [
-      { name: 'Python', usedIn: ['2025-11-15-data-science-notebook'] },
-      { name: 'Machine Learning' },
-      { name: 'AI API Integration' },
+      { name: 'Python', usedIn: ['blue-quire', 'threatdesk', '2025-11-15-data-science-notebook'] },
+      { name: 'Machine Learning', usedIn: ['threatdesk'] },
+      { name: 'AI API Integration', usedIn: ['threatdesk'] },
     ],
   },
   {
